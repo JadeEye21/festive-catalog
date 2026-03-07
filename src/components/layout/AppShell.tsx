@@ -10,14 +10,7 @@ export function AppShell() {
 
   const toggleSidebar = () => {
     setSidebarCollapsed((current) => {
-      if (current) {
-        window.setTimeout(() => {
-          setShowSidebarLabels(true)
-        }, 180)
-      } else {
-        setShowSidebarLabels(false)
-      }
-
+      setShowSidebarLabels(current)
       return !current
     })
   }
@@ -27,8 +20,8 @@ export function AppShell() {
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
         <div className="lg:flex lg:gap-6">
           <aside
-            className="hidden transition-[width] duration-200 lg:block"
-            style={{ width: sidebarCollapsed ? '92px' : '188px' }}
+            className="hidden shrink-0 transition-[width] duration-200 lg:block"
+            style={{ width: sidebarCollapsed ? 'fit-content' : '188px' }}
           >
             <SidebarNav
               collapsed={sidebarCollapsed}
