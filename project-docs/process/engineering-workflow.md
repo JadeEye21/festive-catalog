@@ -96,3 +96,9 @@ Typical command set per PBI:
 ## Note on "Thinking Flow"
 
 Detailed internal chain-of-thought is not recorded. Instead, each report includes a transparent decision log and rationale sufficient for engineering audit and handover.
+
+## Responsive Layout Rule
+
+- For moving/highlighted UI elements that must stay aligned across screen sizes (for example: bottom-nav active pills, animated selectors, tab indicators), use percentage or fraction-based sizing and positioning.
+- Avoid hardcoded pixel offsets for cross-container alignment behavior.
+- Use pixel values for local fixed-scale concerns only (icon sizes, border widths, radius, spacing tokens where movement math is not involved).
