@@ -52,8 +52,8 @@ Implement the first part of split PBI-03:
 - [x] `npm run lint`
 - [x] `npm run format:check`
 - [x] `npm run build`
-- [ ] Human/UAT verdict pending
+- [x] Human/UAT completed (user verdict: "all good")
 
 ## Merge Decision
 
-`PENDING USER UAT DECISION`
+`APPROVED`
