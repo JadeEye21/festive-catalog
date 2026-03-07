@@ -1,31 +1,13 @@
-import {
-  CircleDollarSign,
-  Grid2X2,
-  House,
-  Package,
-  ReceiptIndianRupee,
-} from 'lucide-react'
-import type { ComponentType } from 'react'
+import type { HTMLAttributes } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 
-interface NavItem {
-  to: string
-  label: string
-  icon: ComponentType<{ className?: string }>
-  isPrimary?: boolean
-}
+import { navItems } from './navConfig'
 
-const navItems: NavItem[] = [
-  { to: '/', label: 'Home', icon: House },
-  { to: '/stock', label: 'Stock', icon: Package },
-  { to: '/sale', label: 'New Sale', icon: ReceiptIndianRupee, isPrimary: true },
-  { to: '/prices', label: 'Prices', icon: CircleDollarSign },
-  { to: '/catalog', label: 'Catalog', icon: Grid2X2 },
-]
+type BottomNavProps = HTMLAttributes<HTMLElement>
 
-export function BottomNav() {
+export function BottomNav({ className }: BottomNavProps) {
   const location = useLocation()
 
   const isPathActive = (to: string): boolean => {
@@ -44,7 +26,10 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-50 border-t bg-white/95 backdrop-blur"
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-50 border-t bg-white/95 backdrop-blur',
+        className,
+      )}
     >
       <ul className="relative mx-auto grid h-20 w-full max-w-3xl grid-cols-5 items-center">
         <div
