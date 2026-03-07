@@ -28,9 +28,12 @@ interface InlineItemFormState {
   category: string
 }
 
+type PackUnit = 'none' | 'kg' | 'gm'
+
 const LOW_STOCK_THRESHOLD = 5
 const categoryOptions = ['sweet', 'savoury', 'dry fruits', 'special'] as const
 const purchaseMethodOptions: PurchasePaymentMethod[] = ['UPI', 'CASH']
+const packUnitOptions: PackUnit[] = ['none', 'kg', 'gm']
 
 function toLocalDateInputValue(date = new Date()) {
   const yyyy = date.getFullYear()
@@ -69,20 +72,43 @@ function metricsForItem(
   }
 }
 
+function normalizePackLabel(rawLabel: string) {
+  const normalized = rawLabel.trim().toLowerCase().replace(/\s+/g, '')
+  const match = normalized.match(/^(\d+(?:\.\d+)?)(kg|g|gm|gms|gram|grams)?$/i)
+
+  if (!match) {
+    return rawLabel.trim() || 'unspecified'
+  }
+
+  const size = Number(match[1])
+  const rawUnit = (match[2] ?? 'none').toLowerCase()
+
+  if (rawUnit === 'kg') return `${size}kg`
+  if (rawUnit === 'g' || rawUnit === 'gm' || rawUnit === 'gms')
+    return `${size}gm`
+  if (rawUnit === 'gram' || rawUnit === 'grams') return `${size}gm`
+
+  return `${size}`
+}
+
 function buildPackSummary(entries: StockEntry[]) {
   const grouped = new Map<string, number>()
 
   for (const entry of entries) {
-    const key = entry.packLabel?.trim() || 'Unspecified size'
+    const key = normalizePackLabel(
+      entry.packLabel?.trim() || 'Unspecified size',
+    )
     grouped.set(key, (grouped.get(key) ?? 0) + entry.quantity)
   }
 
   return [...grouped.entries()]
     .sort((a, b) =>
-      a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }),
+      a[0].localeCompare(b[0], undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      }),
     )
-    .map(([packLabel, qty]) => `${qty} packs of ${packLabel}`)
-    .join(', ')
+    .map(([packLabel, qty]) => ({ packLabel, qty }))
 }
 
 function formatPurchaseMethod(method?: PurchasePaymentMethod) {
@@ -101,7 +127,8 @@ export function StockScreen() {
   const [selectedItemId, setSelectedItemId] = useState<string | undefined>()
   const [buyingRate, setBuyingRate] = useState('')
   const [quantity, setQuantity] = useState('')
-  const [packLabel, setPackLabel] = useState('')
+  const [packSizeValue, setPackSizeValue] = useState('')
+  const [packUnit, setPackUnit] = useState<PackUnit>('gm')
   const [purchasePaymentMethod, setPurchasePaymentMethod] =
     useState<PurchasePaymentMethod>('UPI')
   const [supplierName, setSupplierName] = useState('')
@@ -179,7 +206,8 @@ export function StockScreen() {
     setSelectedItemId(undefined)
     setBuyingRate('')
     setQuantity('')
-    setPackLabel('')
+    setPackSizeValue('')
+    setPackUnit('gm')
     setPurchasePaymentMethod('UPI')
     setSupplierName('')
     setNotes('')
@@ -240,8 +268,14 @@ export function StockScreen() {
       return
     }
 
-    if (!packLabel.trim()) {
+    if (!packSizeValue.trim()) {
       showToast('Pack size is required.', 'warning')
+      return
+    }
+
+    const parsedPackSizeValue = Number(packSizeValue)
+    if (!Number.isFinite(parsedPackSizeValue) || parsedPackSizeValue <= 0) {
+      showToast('Pack size must be greater than 0.', 'warning')
       return
     }
 
@@ -250,6 +284,11 @@ export function StockScreen() {
       return
     }
 
+    const finalPackLabel =
+      packUnit === 'none'
+        ? `${parsedPackSizeValue}`
+        : `${parsedPackSizeValue}${packUnit}`
+
     setIsSaving(true)
 
     try {
@@ -257,7 +296,7 @@ export function StockScreen() {
         itemId: selectedItemId,
         buyingRate: parsedBuyingRate,
         quantity: parsedQuantity,
-        packLabel,
+        packLabel: finalPackLabel,
         purchasePaymentMethod,
         supplierName,
         notes: notes.trim() || undefined,
@@ -384,15 +423,32 @@ export function StockScreen() {
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Pack size / label *
+                Pack size *
               </span>
-              <input
-                className="h-12 rounded-lg border bg-background px-3 text-base"
-                onChange={(event) => setPackLabel(event.target.value)}
-                placeholder="500gm/0.5kg, 1kg, 250gm"
-                type="text"
-                value={packLabel}
-              />
+              <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2">
+                <input
+                  className="h-12 rounded-lg border bg-background px-3 text-base"
+                  min={0}
+                  onChange={(event) => setPackSizeValue(event.target.value)}
+                  placeholder="500"
+                  step="0.01"
+                  type="number"
+                  value={packSizeValue}
+                />
+                <select
+                  className="h-12 rounded-lg border bg-background px-3 text-base"
+                  onChange={(event) =>
+                    setPackUnit(event.target.value as PackUnit)
+                  }
+                  value={packUnit}
+                >
+                  {packUnitOptions.map((unit) => (
+                    <option key={unit} value={unit}>
+                      {unit}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </label>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
@@ -515,6 +571,7 @@ export function StockScreen() {
             const variant = lowStockVariant(metrics.currentQty)
             const isExpanded = expandedHistoryIds.includes(item.id)
             const history = entriesByItem.get(item.id) ?? []
+            const packSummary = buildPackSummary(history)
 
             return (
               <li
@@ -535,9 +592,27 @@ export function StockScreen() {
                     <p className="text-sm text-muted-foreground">
                       {item.category ?? 'Uncategorized'}
                     </p>
-                    <p className="mt-1 text-sm text-foreground/90">
-                      {buildPackSummary(history) || 'No pack entries yet'}
-                    </p>
+                    {packSummary.length > 0 ? (
+                      <div className="mt-2 space-y-1">
+                        {packSummary.map(({ packLabel, qty }) => (
+                          <div
+                            className="grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)] items-center gap-2 text-sm"
+                            key={`${item.id}-${packLabel}`}
+                          >
+                            <span className="font-semibold text-foreground">
+                              {qty} packs
+                            </span>
+                            <span className="text-muted-foreground">
+                              {packLabel}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        No pack entries yet
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid min-w-[240px] grid-cols-1 gap-2 text-sm">
@@ -612,7 +687,9 @@ export function StockScreen() {
                               </span>
                               <span className="text-muted-foreground">
                                 {entry.quantity} packs of{' '}
-                                {entry.packLabel ?? 'Unspecified size'}
+                                {normalizePackLabel(
+                                  entry.packLabel ?? 'Unspecified size',
+                                )}
                               </span>
                             </div>
                             <p className="mt-1 text-muted-foreground">

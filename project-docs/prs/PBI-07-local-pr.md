@@ -15,13 +15,14 @@ Replace stock placeholder with a pack-wise stock workflow aligned to business op
   - Sort options: name, low stock first
   - Stock list per item showing:
     - current pack quantity (added - sold via invoice lines)
-    - pack mix summary (example: `4 packs of 500gm`, `3 packs of 1kg`)
+    - aligned pack mix summary lines (example: `6 packs - 500gm`, `2 packs - 1kg`)
     - low-stock state (healthy / low / out of stock)
   - Expandable stock history per item (date, pack size, quantity, buying rate, payment mode, supplier, notes)
   - Add stock form with:
     - searchable `ItemSelector`
     - inline quick-add item from stock flow
-    - pack size label, buying price, quantity, purchase payment mode (UPI/CASH), supplier name, notes, date
+    - pack size as `value + unit` with fixed unit options (`none`, `kg`, `gm`)
+    - buying price, quantity, purchase payment mode (UPI/CASH), supplier name, notes, date
     - validation and toast feedback
 - Updated stock data model:
   - `StockEntry` includes `packLabel`, `purchasePaymentMethod`, `supplierName`
