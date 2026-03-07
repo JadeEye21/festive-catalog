@@ -23,6 +23,9 @@ Use this checklist for every PBI before marking it complete.
 - [ ] Command-based checks completed
 - [ ] Runtime checks completed
 - [ ] QA signoff recorded
+- [ ] User asked: "Do you want to run human/UAT testing before merge?"
+- [ ] If requested, user testing feedback captured
+- [ ] User merge go-ahead captured
 
 ## Client Communication
 

@@ -35,11 +35,13 @@ This sequence is mandatory by default for every PBI:
 5. Create PR artifact (`project-docs/prs/PBI-XX-local-pr.md`) if remote PR is unavailable.
 6. Perform code review and record findings/resolution.
 7. Perform QA validation against acceptance criteria and record signoff.
-8. Merge feature branch into `develop`.
-9. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
-10. Notify client with summary, decisions, commands, QA result.
+8. Ask client if they want human/UAT testing before merge.
+9. If requested, wait for client testing feedback and signoff.
+10. Merge feature branch into `develop`.
+11. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
+12. Notify client with summary, decisions, commands, QA result.
 
-No PBI is considered complete unless all 10 steps are done.
+No PBI is considered complete unless all required steps are done.
 
 ## PR Requirement (Local PR Artifact)
 
