@@ -37,9 +37,10 @@ This sequence is mandatory by default for every PBI:
 7. Perform QA validation against acceptance criteria and record signoff.
 8. Ask client if they want human/UAT testing before merge.
 9. If requested, wait for client testing feedback and signoff.
-10. Merge feature branch into `develop`.
-11. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
-12. Notify client with summary, decisions, commands, QA result.
+10. Wait for explicit client verdict ("all good"/approval) before proceeding.
+11. Merge feature branch into `develop`.
+12. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
+13. Notify client with summary, decisions, commands, QA result.
 
 No PBI is considered complete unless all required steps are done.
 
