@@ -15,14 +15,12 @@ import { useItems } from '@/hooks/useItems'
 import { useSearch } from '@/hooks/useSearch'
 import { useStock } from '@/hooks/useStock'
 import { cn } from '@/lib/utils'
-import type { StockEntry } from '@/types/models'
+import type { PurchasePaymentMethod, StockEntry } from '@/types/models'
 
-type StockSortOption = 'name' | 'low-stock' | 'value-high'
+type StockSortOption = 'name' | 'low-stock'
 
 interface StockMetrics {
   currentQty: number
-  avgBuyingRate: number
-  totalStockValue: number
 }
 
 interface InlineItemFormState {
@@ -32,12 +30,7 @@ interface InlineItemFormState {
 
 const LOW_STOCK_THRESHOLD = 5
 const categoryOptions = ['sweet', 'savoury', 'dry fruits', 'special'] as const
-
-const currency = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 2,
-})
+const purchaseMethodOptions: PurchasePaymentMethod[] = ['UPI', 'CASH']
 
 function toLocalDateInputValue(date = new Date()) {
   const yyyy = date.getFullYear()
@@ -71,18 +64,29 @@ function metricsForItem(
   const totalSold = soldByItem.get(itemId) ?? 0
   const currentQty = totalAdded - totalSold
 
-  const weightedTotal = entries.reduce(
-    (sum, entry) => sum + entry.buyingRate * entry.quantity,
-    0,
-  )
-  const avgBuyingRate = totalAdded > 0 ? weightedTotal / totalAdded : 0
-  const totalStockValue = currentQty * avgBuyingRate
-
   return {
     currentQty,
-    avgBuyingRate,
-    totalStockValue,
   }
+}
+
+function buildPackSummary(entries: StockEntry[]) {
+  const grouped = new Map<string, number>()
+
+  for (const entry of entries) {
+    const key = entry.packLabel?.trim() || 'Unspecified size'
+    grouped.set(key, (grouped.get(key) ?? 0) + entry.quantity)
+  }
+
+  return [...grouped.entries()]
+    .sort((a, b) =>
+      a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }),
+    )
+    .map(([packLabel, qty]) => `${qty} packs of ${packLabel}`)
+    .join(', ')
+}
+
+function formatPurchaseMethod(method?: PurchasePaymentMethod) {
+  return method ?? 'Unknown'
 }
 
 export function StockScreen() {
@@ -97,6 +101,10 @@ export function StockScreen() {
   const [selectedItemId, setSelectedItemId] = useState<string | undefined>()
   const [buyingRate, setBuyingRate] = useState('')
   const [quantity, setQuantity] = useState('')
+  const [packLabel, setPackLabel] = useState('')
+  const [purchasePaymentMethod, setPurchasePaymentMethod] =
+    useState<PurchasePaymentMethod>('UPI')
+  const [supplierName, setSupplierName] = useState('')
   const [notes, setNotes] = useState('')
   const [dateAdded, setDateAdded] = useState(toLocalDateInputValue())
   const [isSaving, setIsSaving] = useState(false)
@@ -155,12 +163,6 @@ export function StockScreen() {
       })
     }
 
-    if (sortBy === 'value-high') {
-      return rows.sort(
-        (a, b) => b.metrics.totalStockValue - a.metrics.totalStockValue,
-      )
-    }
-
     return rows.sort((a, b) =>
       a.item.name.localeCompare(b.item.name, undefined, {
         sensitivity: 'base',
@@ -177,6 +179,9 @@ export function StockScreen() {
     setSelectedItemId(undefined)
     setBuyingRate('')
     setQuantity('')
+    setPackLabel('')
+    setPurchasePaymentMethod('UPI')
+    setSupplierName('')
     setNotes('')
     setDateAdded(toLocalDateInputValue())
     setShowInlineItemForm(false)
@@ -235,6 +240,16 @@ export function StockScreen() {
       return
     }
 
+    if (!packLabel.trim()) {
+      showToast('Pack size is required.', 'warning')
+      return
+    }
+
+    if (!supplierName.trim()) {
+      showToast('Supplier name is required.', 'warning')
+      return
+    }
+
     setIsSaving(true)
 
     try {
@@ -242,6 +257,9 @@ export function StockScreen() {
         itemId: selectedItemId,
         buyingRate: parsedBuyingRate,
         quantity: parsedQuantity,
+        packLabel,
+        purchasePaymentMethod,
+        supplierName,
         notes: notes.trim() || undefined,
         dateAdded: new Date(dateAdded).toISOString(),
       })
@@ -262,7 +280,7 @@ export function StockScreen() {
     <section className="space-y-4">
       <PageHeader
         title="Stock Management"
-        subtitle="Track quantity, buying rate, stock value, and low stock alerts."
+        subtitle="Track incoming packs by size and maintain purchase details."
         action={
           <Button
             type="button"
@@ -283,7 +301,6 @@ export function StockScreen() {
         >
           <option value="name">Sort: Name (A-Z)</option>
           <option value="low-stock">Sort: Stock level (low first)</option>
-          <option value="value-high">Sort: Stock value (high first)</option>
         </select>
       </div>
 
@@ -367,7 +384,19 @@ export function StockScreen() {
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Buying rate *
+                Pack size / label *
+              </span>
+              <input
+                className="h-12 rounded-lg border bg-background px-3 text-base"
+                onChange={(event) => setPackLabel(event.target.value)}
+                placeholder="500gm/0.5kg, 1kg, 250gm"
+                type="text"
+                value={packLabel}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-sm font-medium text-foreground">
+                Buying price (per pack) *
               </span>
               <input
                 className="h-12 rounded-lg border bg-background px-3 text-base"
@@ -381,7 +410,7 @@ export function StockScreen() {
             </label>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Quantity *
+                Number of packs *
               </span>
               <input
                 className="h-12 rounded-lg border bg-background px-3 text-base"
@@ -391,6 +420,38 @@ export function StockScreen() {
                 step="0.01"
                 type="number"
                 value={quantity}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-sm font-medium text-foreground">
+                Purchase payment method *
+              </span>
+              <select
+                className="h-12 rounded-lg border bg-background px-3 text-base"
+                onChange={(event) =>
+                  setPurchasePaymentMethod(
+                    event.target.value as PurchasePaymentMethod,
+                  )
+                }
+                value={purchasePaymentMethod}
+              >
+                {purchaseMethodOptions.map((method) => (
+                  <option key={method} value={method}>
+                    {method}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="text-sm font-medium text-foreground">
+                Supplier name *
+              </span>
+              <input
+                className="h-12 rounded-lg border bg-background px-3 text-base"
+                onChange={(event) => setSupplierName(event.target.value)}
+                placeholder="Whom did you purchase from?"
+                type="text"
+                value={supplierName}
               />
             </label>
             <label className="space-y-1">
@@ -474,25 +535,18 @@ export function StockScreen() {
                     <p className="text-sm text-muted-foreground">
                       {item.category ?? 'Uncategorized'}
                     </p>
+                    <p className="mt-1 text-sm text-foreground/90">
+                      {buildPackSummary(history) || 'No pack entries yet'}
+                    </p>
                   </div>
 
-                  <div className="grid min-w-[280px] grid-cols-2 gap-2 text-sm">
+                  <div className="grid min-w-[240px] grid-cols-1 gap-2 text-sm">
                     <div>
-                      <p className="text-muted-foreground">Current Qty</p>
+                      <p className="text-muted-foreground">
+                        Current packs (net)
+                      </p>
                       <p className="font-semibold text-foreground">
                         {metrics.currentQty}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Avg Buying Rate</p>
-                      <p className="font-semibold text-foreground">
-                        {currency.format(metrics.avgBuyingRate)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Stock Value</p>
-                      <p className="font-semibold text-foreground">
-                        {currency.format(metrics.totalStockValue)}
                       </p>
                     </div>
                     <div>
@@ -557,10 +611,23 @@ export function StockScreen() {
                                 {formatDateLabel(entry.dateAdded)}
                               </span>
                               <span className="text-muted-foreground">
-                                Qty: {entry.quantity} • Rate:{' '}
-                                {currency.format(entry.buyingRate)}
+                                {entry.quantity} packs of{' '}
+                                {entry.packLabel ?? 'Unspecified size'}
                               </span>
                             </div>
+                            <p className="mt-1 text-muted-foreground">
+                              Buying price:{' '}
+                              {new Intl.NumberFormat('en-IN', {
+                                style: 'currency',
+                                currency: 'INR',
+                                maximumFractionDigits: 2,
+                              }).format(entry.buyingRate)}{' '}
+                              • Paid via{' '}
+                              {formatPurchaseMethod(
+                                entry.purchasePaymentMethod,
+                              )}{' '}
+                              • Supplier: {entry.supplierName ?? 'N/A'}
+                            </p>
                             {entry.notes ? (
                               <p className="mt-1 text-muted-foreground">
                                 Notes: {entry.notes}

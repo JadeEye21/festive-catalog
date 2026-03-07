@@ -6,19 +6,21 @@
 
 ## Summary
 
-Implemented the Stock Management screen (`/stock`) with full MVP stock operations:
+Implemented the Stock Management screen (`/stock`) with pack-wise stock operations:
 
 - Searchable/sortable stock overview
 - Add stock workflow with validation
-- Low-stock highlighting and stock value metrics
+- Low-stock highlighting
+- Pack summary display (e.g., `4 packs of 500gm`, `3 packs of 1kg`)
 - Expandable per-item stock history
 
 ## Decisions and Rationale
 
-1. **Use invoice lines for sold quantity deduction** to keep stock quantity consistent with sales data.
-2. **Compute weighted average rate from stock entries** for accurate inventory value display.
-3. **Inline quick-add item in stock form** avoids context switching when an item is missing.
-4. **Support multiple sort modes** for operational use: audit by name, urgency by low stock, valuation by value.
+1. **Use invoice lines for sold quantity deduction** to keep pack quantity consistent with sales data.
+2. **Capture pack label + supplier + payment mode at purchase time** to match real stock intake details.
+3. **Hide buying/selling values from stock list cards** to keep this screen focused on operational stock status.
+4. **Inline quick-add item in stock form** avoids context switching when an item is missing.
+5. **Schema version bump** supports new stock-entry fields safely.
 
 ## Commands Executed
 
@@ -31,15 +33,26 @@ Implemented the Stock Management screen (`/stock`) with full MVP stock operation
 7. `npm run lint`
 8. `npm run format:check`
 9. `npm run build`
+10. Requirement pivot edits via patch tool
+11. `npm run lint`
+12. `npm run format:check`
+13. `npm run format`
+14. `npm run lint`
+15. `npm run format:check`
+16. `npm run build`
 
 ## Command Failures and Resolutions
 
 - `npm run lint` failed once due import order in `StockScreen.tsx` -> fixed with `npm run lint:fix`.
 - `npm run format:check` failed once due formatting in `StockScreen.tsx` -> fixed with `npm run format`.
+- `npm run format:check` failed again after requirement pivot -> fixed with `npm run format`.
 
 ## Files Changed
 
 - `src/screens/StockScreen.tsx`
+- `src/hooks/useStock.ts`
+- `src/types/models.ts`
+- `src/db/database.ts`
 - `project-docs/prs/PBI-07-local-pr.md`
 - `project-docs/pbi-reports/PBI-07.md`
 
