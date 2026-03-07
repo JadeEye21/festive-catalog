@@ -18,22 +18,23 @@ const unitOptions = ['pcs', 'kg', 'grams', 'liters', 'packets', 'boxes']
 
 interface ItemFormState {
   name: string
-  aliases: string
   category: string
   unit: string
 }
 
 const emptyFormState: ItemFormState = {
   name: '',
-  aliases: '',
   category: '',
   unit: DEFAULT_UNIT,
 }
 
-function toFormState(item: Item): ItemFormState {
+function toFormState(item: {
+  name: string
+  category?: string
+  unit: string
+}): ItemFormState {
   return {
     name: item.name,
-    aliases: item.aliases.join(', '),
     category: item.category ?? '',
     unit: item.unit,
   }
@@ -42,10 +43,6 @@ function toFormState(item: Item): ItemFormState {
 function toItemInput(formState: ItemFormState): ItemInput {
   return {
     name: formState.name,
-    aliases: formState.aliases
-      .split(',')
-      .map((alias) => alias.trim())
-      .filter(Boolean),
     category: formState.category.trim() || undefined,
     unit: formState.unit.trim(),
   }
@@ -159,7 +156,7 @@ export function CatalogScreen() {
             {editingItem ? 'Edit Item' : 'Add Item'}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Use aliases for alternate spellings (example: dupata, duppata).
+            Search keywords are generated automatically for spelling variations.
           </p>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -207,21 +204,6 @@ export function CatalogScreen() {
                 value={formState.category}
               />
             </label>
-
-            <label className="space-y-1 md:col-span-2">
-              <span className="text-sm font-medium text-foreground">
-                Aliases
-              </span>
-              <input
-                className="h-12 w-full rounded-lg border bg-background px-3 text-base"
-                onChange={(event) =>
-                  handleChange('aliases', event.target.value)
-                }
-                placeholder="Comma separated spellings"
-                type="text"
-                value={formState.aliases}
-              />
-            </label>
           </div>
 
           <div className="mt-4 flex gap-2">
@@ -258,7 +240,7 @@ export function CatalogScreen() {
               Add your first item
             </Button>
           }
-          description="Create your catalog first. You can add aliases for Hinglish spellings."
+          description="Create your catalog first. Spelling variations are handled automatically."
           icon={<Tag className="size-6" />}
           title="No items in catalog yet"
         />
@@ -279,11 +261,6 @@ export function CatalogScreen() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {[item.category, item.unit].filter(Boolean).join(' • ')}
                   </p>
-                  {item.aliases.length ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Aliases: {item.aliases.join(', ')}
-                    </p>
-                  ) : null}
                 </div>
 
                 <div className="flex gap-2">

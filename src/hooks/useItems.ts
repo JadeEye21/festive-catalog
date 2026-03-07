@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { generateSearchAliases } from '@/lib/searchAliases'
 import type { Item, ItemInput } from '@/types/models'
 
 const sortByName = (items: Item[]) =>
@@ -16,11 +17,12 @@ export function useItems() {
 
   const addItem = async (input: ItemInput): Promise<Item> => {
     const timestamp = new Date().toISOString()
+    const name = input.name.trim()
+
     const item: Item = {
       id: crypto.randomUUID(),
-      name: input.name.trim(),
-      aliases:
-        input.aliases?.map((alias) => alias.trim()).filter(Boolean) ?? [],
+      name,
+      aliases: generateSearchAliases(name, input.aliases ?? []),
       category: input.category?.trim() || undefined,
       unit: input.unit.trim(),
       createdAt: timestamp,
@@ -41,8 +43,13 @@ export function useItems() {
       throw new Error(`Item not found for id "${id}"`)
     }
 
+    const nextName = updates.name?.trim() || existing.name
+    const nextAliases = generateSearchAliases(nextName, updates.aliases ?? [])
+
     await db.items.update(id, {
       ...updates,
+      name: nextName,
+      aliases: nextAliases,
       updatedAt: new Date().toISOString(),
     })
   }

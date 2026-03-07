@@ -13,11 +13,15 @@ Replace catalog placeholder screen with full CRUD management for items: list, se
 - Replaced `src/screens/CatalogScreen.tsx` placeholder with functional catalog management UI:
   - Header with "Add Item" action
   - Fuzzy search via `SearchBar` + `useSearch`
-  - Item list cards showing name, category, unit, aliases
-  - Add/Edit inline form with validation
+  - Item list cards showing name, category, unit
+  - Add/Edit inline form with validation (no alias input)
   - Delete confirmation using `ConfirmDialog`
   - Success/error/warning feedback via toast (`useToast`)
   - Empty state CTA when no items exist
+- Added `src/lib/searchAliases.ts`:
+  - Auto-generates spelling variants for search (normalization + phonetic substitutions)
+- Updated `src/hooks/useItems.ts`:
+  - Auto-generates and persists aliases from item name on add/update
 - Process update:
   - Updated workflow docs to enforce mandatory UAT for all PBIs
 
