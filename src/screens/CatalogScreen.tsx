@@ -72,6 +72,7 @@ export function CatalogScreen() {
   const [query, setQuery] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false)
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [formState, setFormState] = useState<ItemFormState>(emptyFormState)
   const [itemPendingDelete, setItemPendingDelete] = useState<Item | null>(null)
@@ -158,7 +159,7 @@ export function CatalogScreen() {
 
   const openPhotoPreview = () => {
     if (!formState.photoDataUrl) return
-    window.open(formState.photoDataUrl, '_blank', 'noopener,noreferrer')
+    setIsPhotoPreviewOpen(true)
   }
 
   const triggerPhotoPicker = () => {
@@ -465,6 +466,35 @@ export function CatalogScreen() {
         open={Boolean(itemPendingDelete)}
         title="Delete item"
       />
+
+      {isPhotoPreviewOpen && formState.photoDataUrl ? (
+        <div
+          aria-modal="true"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+        >
+          <div className="w-full max-w-xl rounded-xl border bg-card p-3 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-foreground">
+                Item photo preview
+              </h3>
+              <Button
+                onClick={() => setIsPhotoPreviewOpen(false)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Close
+              </Button>
+            </div>
+            <img
+              alt="Item photo preview"
+              className="max-h-[70vh] w-full rounded-lg border object-contain"
+              src={formState.photoDataUrl}
+            />
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }
