@@ -74,7 +74,7 @@
 ### Acceptance Criteria Validation
 
 - [x] Dev server starts (`npm run dev`)  
-      Evidence: user terminal confirms Vite available at `http://localhost:5173/`.
+       Evidence: user terminal confirms Vite available at `http://localhost:5173/`.
 - [x] Lint passes (`npm run lint`)
 - [x] Prettier check passes (`npm run format:check`)
 - [x] Build passes (`npm run build`)
