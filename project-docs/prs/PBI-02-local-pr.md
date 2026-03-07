@@ -43,7 +43,7 @@ Implement the Phase 1 data layer foundation:
 - [x] `npm run lint`
 - [x] `npm run format:check`
 - [x] `npm run build`
-- [ ] Human/UAT needed decision pending user
+- [x] Human/UAT completed (user verdict: "all good")
 
 ## Risks / Notes
 
@@ -52,4 +52,4 @@ Implement the Phase 1 data layer foundation:
 
 ## Merge Decision
 
-`PENDING USER UAT DECISION`
+`APPROVED`
