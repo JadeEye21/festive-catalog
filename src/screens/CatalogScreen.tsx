@@ -13,8 +13,19 @@ import { useItems } from '@/hooks/useItems'
 import { useSearch } from '@/hooks/useSearch'
 import type { Item, ItemInput } from '@/types/models'
 
-const DEFAULT_UNIT = 'pcs'
-const unitOptions = ['pcs', 'kg', 'grams', 'liters', 'packets', 'boxes']
+const DEFAULT_UNIT = 'flexible'
+const categoryOptions = ['sweet', 'savoury', 'dry fruits', 'special'] as const
+const uncategorizedKey = 'uncategorized'
+
+function normalizeCategory(value?: string) {
+  const normalized = value?.trim().toLowerCase() ?? ''
+  return normalized || uncategorizedKey
+}
+
+function getCategoryLabel(categoryKey: string) {
+  if (categoryKey === uncategorizedKey) return 'Uncategorized'
+  return categoryKey.replace(/\b\w/g, (char) => char.toUpperCase())
+}
 
 interface ItemFormState {
   name: string
@@ -28,14 +39,12 @@ const emptyFormState: ItemFormState = {
   unit: DEFAULT_UNIT,
 }
 
-function toFormState(item: {
-  name: string
-  category?: string
-  unit: string
-}): ItemFormState {
+function toFormState(item: Item): ItemFormState {
+  const normalizedCategory = normalizeCategory(item.category)
+
   return {
     name: item.name,
-    category: item.category ?? '',
+    category: normalizedCategory === uncategorizedKey ? '' : normalizedCategory,
     unit: item.unit,
   }
 }
@@ -44,7 +53,7 @@ function toItemInput(formState: ItemFormState): ItemInput {
   return {
     name: formState.name,
     category: formState.category.trim() || undefined,
-    unit: formState.unit.trim(),
+    unit: formState.unit.trim() || DEFAULT_UNIT,
   }
 }
 
@@ -61,6 +70,38 @@ export function CatalogScreen() {
 
   const { results } = useSearch(items, query, 300)
   const hasItems = items.length > 0
+  const groupedResults = useMemo(() => {
+    const groups = new Map<string, Item[]>()
+
+    for (const item of results) {
+      const categoryKey = normalizeCategory(item.category)
+      const categoryItems = groups.get(categoryKey) ?? []
+      groups.set(categoryKey, [...categoryItems, item])
+    }
+
+    const extraCategories = [...groups.keys()]
+      .filter(
+        (category) =>
+          category !== uncategorizedKey &&
+          !categoryOptions.includes(
+            category as (typeof categoryOptions)[number],
+          ),
+      )
+      .sort((a, b) => a.localeCompare(b))
+
+    const orderedCategories = [
+      ...categoryOptions,
+      ...extraCategories,
+      uncategorizedKey,
+    ]
+
+    return orderedCategories
+      .map((category) => ({
+        category,
+        items: groups.get(category) ?? [],
+      }))
+      .filter((section) => section.items.length > 0)
+  }, [results])
 
   const editingItem = useMemo(
     () => items.find((item) => item.id === editingItemId) ?? null,
@@ -93,11 +134,6 @@ export function CatalogScreen() {
   const handleSubmit = async () => {
     if (!formState.name.trim()) {
       showToast('Item name is required.', 'warning')
-      return
-    }
-
-    if (!formState.unit.trim()) {
-      showToast('Unit is required.', 'warning')
       return
     }
 
@@ -144,7 +180,7 @@ export function CatalogScreen() {
             Add Item
           </Button>
         }
-        subtitle="Add, search, edit, and delete catalog items."
+        subtitle="Add, search, edit, and delete catalog items by category."
         title="Item Catalog"
       />
 
@@ -156,7 +192,8 @@ export function CatalogScreen() {
             {editingItem ? 'Edit Item' : 'Add Item'}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Search keywords are generated automatically for spelling variations.
+            Search keywords are generated automatically. Category is fixed for
+            quick glance.
           </p>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -175,34 +212,35 @@ export function CatalogScreen() {
 
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Unit *
+                Stock format (optional)
               </span>
-              <select
+              <input
                 className="h-12 w-full rounded-lg border bg-background px-3 text-base"
                 onChange={(event) => handleChange('unit', event.target.value)}
+                placeholder="packet, packet 500g, packet 1kg, kg, box"
+                type="text"
                 value={formState.unit}
-              >
-                {unitOptions.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit}
-                  </option>
-                ))}
-              </select>
+              />
             </label>
 
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
                 Category
               </span>
-              <input
+              <select
                 className="h-12 w-full rounded-lg border bg-background px-3 text-base"
                 onChange={(event) =>
                   handleChange('category', event.target.value)
                 }
-                placeholder="Example: Sweets"
-                type="text"
                 value={formState.category}
-              />
+              >
+                <option value="">Select category</option>
+                {categoryOptions.map((category) => (
+                  <option key={category} value={category}>
+                    {getCategoryLabel(category)}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
 
@@ -247,46 +285,64 @@ export function CatalogScreen() {
       ) : null}
 
       {!isLoading && hasItems ? (
-        <ul className="space-y-3">
-          {results.map((item) => (
-            <li
-              className="rounded-xl border bg-card p-4 shadow-sm"
-              key={item.id}
+        <div className="space-y-4">
+          {groupedResults.map((section) => (
+            <section
+              className="rounded-xl border bg-card p-3 shadow-sm"
+              key={section.category}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">
-                    {item.name}
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {[item.category, item.unit].filter(Boolean).join(' • ')}
-                  </p>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => openEditForm(item)}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    <Pencil className="mr-1 size-3.5" />
-                    Edit
-                  </Button>
-                  <Button
-                    onClick={() => setItemPendingDelete(item)}
-                    size="sm"
-                    type="button"
-                    variant="destructive"
-                  >
-                    <Trash2 className="mr-1 size-3.5" />
-                    Delete
-                  </Button>
-                </div>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-base font-semibold text-foreground">
+                  {getCategoryLabel(section.category)}
+                </h3>
+                <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                  {section.items.length} items
+                </span>
               </div>
-            </li>
+
+              <ul className="space-y-2">
+                {section.items.map((item) => (
+                  <li
+                    className="rounded-lg border bg-background p-3"
+                    key={item.id}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-base font-semibold text-foreground">
+                          {item.name}
+                        </h4>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Stock format: {item.unit || DEFAULT_UNIT}
+                        </p>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() => openEditForm(item)}
+                          size="sm"
+                          type="button"
+                          variant="outline"
+                        >
+                          <Pencil className="mr-1 size-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          onClick={() => setItemPendingDelete(item)}
+                          size="sm"
+                          type="button"
+                          variant="destructive"
+                        >
+                          <Trash2 className="mr-1 size-3.5" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : null}
 
       <ConfirmDialog

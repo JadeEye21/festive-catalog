@@ -9,10 +9,11 @@
 Implemented the full Item Catalog screen (`/catalog`) with:
 
 - Fuzzy search over catalog items
-- Add/edit item form with category/unit support
+- Add/edit item form with category dropdown + flexible stock format input
 - Delete with confirmation dialog
 - Empty-state onboarding and toast feedback
 - Automatic alias generation in data layer (user does not enter aliases)
+- Category-wise quick-glance grouped list for fast scanning
 
 This completes the first business-facing screen using PBI-04 (search) and PBI-05 (shared components).
 
@@ -20,9 +21,10 @@ This completes the first business-facing screen using PBI-04 (search) and PBI-05
 
 1. **Inline add/edit form** keeps flow simple for senior-friendly usage and avoids deep navigation.
 2. **Reuse of shared components** (`SearchBar`, `PageHeader`, `EmptyState`, `ConfirmDialog`) ensures consistency and avoids duplicated code.
-3. **Validation before writes** prevents malformed catalog entries (name/unit required).
-4. **Toasts for operation outcomes** provide immediate success/failure feedback after CRUD actions.
-5. **Auto-generated aliases in `useItems`** reduce user input complexity while preserving search tolerance for spelling variations.
+3. **Category dropdown with predefined values** keeps catalog consistent for quick-glance grouping.
+4. **Flexible stock format field** supports variable incoming stock patterns (example: `packet`, `packet 500g`, `packet 1kg`) without rigid unit constraints.
+5. **Toasts for operation outcomes** provide immediate success/failure feedback after CRUD actions.
+6. **Auto-generated aliases in `useItems`** reduce user input complexity while preserving search tolerance for spelling variations.
 
 ## Commands Executed
 

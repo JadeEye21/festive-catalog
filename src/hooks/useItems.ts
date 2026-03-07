@@ -18,13 +18,14 @@ export function useItems() {
   const addItem = async (input: ItemInput): Promise<Item> => {
     const timestamp = new Date().toISOString()
     const name = input.name.trim()
+    const unit = input.unit.trim() || 'flexible'
 
     const item: Item = {
       id: crypto.randomUUID(),
       name,
       aliases: generateSearchAliases(name, input.aliases ?? []),
       category: input.category?.trim() || undefined,
-      unit: input.unit.trim(),
+      unit,
       createdAt: timestamp,
       updatedAt: timestamp,
     }
@@ -45,11 +46,13 @@ export function useItems() {
 
     const nextName = updates.name?.trim() || existing.name
     const nextAliases = generateSearchAliases(nextName, updates.aliases ?? [])
+    const nextUnit = updates.unit?.trim() || existing.unit || 'flexible'
 
     await db.items.update(id, {
       ...updates,
       name: nextName,
       aliases: nextAliases,
+      unit: nextUnit,
       updatedAt: new Date().toISOString(),
     })
   }

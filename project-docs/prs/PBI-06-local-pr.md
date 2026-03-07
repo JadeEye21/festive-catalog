@@ -13,8 +13,9 @@ Replace catalog placeholder screen with full CRUD management for items: list, se
 - Replaced `src/screens/CatalogScreen.tsx` placeholder with functional catalog management UI:
   - Header with "Add Item" action
   - Fuzzy search via `SearchBar` + `useSearch`
-  - Item list cards showing name, category, unit
-  - Add/Edit inline form with validation (no alias input)
+  - Category-wise quick-glance sections with item counts
+  - Item cards showing name + stock format
+  - Add/Edit inline form with category dropdown + flexible stock format input (no alias input)
   - Delete confirmation using `ConfirmDialog`
   - Success/error/warning feedback via toast (`useToast`)
   - Empty state CTA when no items exist
@@ -29,10 +30,11 @@ Replace catalog placeholder screen with full CRUD management for items: list, se
 
 - [x] Catalog list renders from local DB items
 - [x] Search filters by fuzzy matching (`name`, `aliases`, `category`)
-- [x] Add item flow works with required fields (name, unit)
+- [x] Add item flow works with required item name and flexible stock format
 - [x] Edit item flow updates existing records
 - [x] Delete item flow requires confirmation
 - [x] Empty state shown when no items exist
+- [x] Categories are selected from dropdown (`sweet`, `savoury`, `dry fruits`, `special`)
 
 ## Code Review Checklist
 
