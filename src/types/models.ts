@@ -1,0 +1,83 @@
+export type ISODateString = string
+
+export type PaymentMethod = 'UPI' | 'CASH' | 'MIXED'
+
+export interface Item {
+  id: string
+  name: string
+  aliases: string[]
+  category?: string
+  unit: string
+  createdAt: ISODateString
+  updatedAt: ISODateString
+}
+
+export interface ItemInput {
+  name: string
+  aliases?: string[]
+  category?: string
+  unit: string
+}
+
+export interface StockEntry {
+  id: string
+  itemId: string
+  buyingRate: number
+  quantity: number
+  dateAdded: ISODateString
+  notes?: string
+}
+
+export interface StockEntryInput {
+  itemId: string
+  buyingRate: number
+  quantity: number
+  dateAdded?: ISODateString
+  notes?: string
+}
+
+export interface SellingPrice {
+  id: string
+  itemId: string
+  sellingPrice: number
+  effectiveFrom: ISODateString
+}
+
+export interface SellingPriceInput {
+  itemId: string
+  sellingPrice: number
+  effectiveFrom?: ISODateString
+}
+
+export interface Invoice {
+  id: string
+  invoiceNumber: string
+  customerName: string
+  customerPhone?: string
+  date: ISODateString
+  paymentMethod: PaymentMethod
+  totalAmount: number
+  createdAt: ISODateString
+}
+
+export interface InvoiceInput {
+  customerName: string
+  customerPhone?: string
+  date?: ISODateString
+  paymentMethod: PaymentMethod
+}
+
+export interface InvoiceLine {
+  id: string
+  invoiceId: string
+  itemId: string
+  quantity: number
+  unitPrice: number
+  subtotal: number
+}
+
+export interface InvoiceLineInput {
+  itemId: string
+  quantity: number
+  unitPrice: number
+}
