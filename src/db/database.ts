@@ -1,0 +1,31 @@
+import Dexie, { type EntityTable } from 'dexie'
+
+import type {
+  Invoice,
+  InvoiceLine,
+  Item,
+  SellingPrice,
+  StockEntry,
+} from '@/types/models'
+
+class FestiveCatalogDB extends Dexie {
+  items!: EntityTable<Item, 'id'>
+  stockEntries!: EntityTable<StockEntry, 'id'>
+  sellingPrices!: EntityTable<SellingPrice, 'id'>
+  invoices!: EntityTable<Invoice, 'id'>
+  invoiceLines!: EntityTable<InvoiceLine, 'id'>
+
+  constructor() {
+    super('festiveCatalogDb')
+
+    this.version(1).stores({
+      items: 'id, name, category, createdAt, updatedAt',
+      stockEntries: 'id, itemId, dateAdded',
+      sellingPrices: 'id, itemId, effectiveFrom, [itemId+effectiveFrom]',
+      invoices: 'id, invoiceNumber, date, paymentMethod, createdAt',
+      invoiceLines: 'id, invoiceId, itemId, [invoiceId+itemId]',
+    })
+  }
+}
+
+export const db = new FestiveCatalogDB()
