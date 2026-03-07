@@ -26,6 +26,7 @@ Use this checklist for every PBI before marking it complete.
 - [ ] User asked: "Do you want to run human/UAT testing before merge?"
 - [ ] If requested, user testing feedback captured
 - [ ] User merge go-ahead captured
+- [ ] Explicit user verdict received before proceeding ("all good"/approved)
 
 ## Client Communication
 
