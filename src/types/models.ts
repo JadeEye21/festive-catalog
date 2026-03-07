@@ -63,6 +63,7 @@ export interface Invoice {
   invoiceNumber: string
   customerName: string
   customerPhone?: string
+  specialRequest?: string
   date: ISODateString
   paymentMethod: PaymentMethod
   totalAmount: number
@@ -72,21 +73,29 @@ export interface Invoice {
 export interface InvoiceInput {
   customerName: string
   customerPhone?: string
+  specialRequest?: string
   date?: ISODateString
   paymentMethod: PaymentMethod
 }
+
+export type CostMethod = 'WEIGHTED_AVG'
 
 export interface InvoiceLine {
   id: string
   invoiceId: string
   itemId: string
+  weightLabel?: string
   quantity: number
   unitPrice: number
   subtotal: number
+  unitBuyingCostAtSale?: number
+  totalCostAtSale?: number
+  costMethod?: CostMethod
 }
 
 export interface InvoiceLineInput {
   itemId: string
+  weightLabel: string
   quantity: number
   unitPrice: number
 }

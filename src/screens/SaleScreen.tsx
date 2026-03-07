@@ -2,9 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { EmptyState, PageHeader, useToast } from '@/components/shared'
+import {
+  ConfirmDialog,
+  EmptyState,
+  PageHeader,
+  useToast,
+} from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
+import { useInvoices } from '@/hooks/useInvoices'
 import { useItems } from '@/hooks/useItems'
 import { useSellingPrices } from '@/hooks/useSellingPrices'
 import type { PaymentMethod } from '@/types/models'
@@ -55,7 +61,9 @@ const createEmptyLine = (): SaleLineDraft => ({
 export function SaleScreen() {
   const { items, isLoading: isItemsLoading } = useItems()
   const { sellingPrices, isLoading: isPricesLoading } = useSellingPrices()
+  const { createInvoice } = useInvoices()
   const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
+  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
   const { showToast } = useToast()
 
   const [customerName, setCustomerName] = useState('')
@@ -63,9 +71,14 @@ export function SaleScreen() {
   const [specialRequest, setSpecialRequest] = useState('')
   const [paymentMode, setPaymentMode] = useState<PaymentMethod>('UPI')
   const [lines, setLines] = useState<SaleLineDraft[]>([createEmptyLine()])
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const [isSavingInvoice, setIsSavingInvoice] = useState(false)
 
   const isLoading =
-    isItemsLoading || isPricesLoading || stockEntries === undefined
+    isItemsLoading ||
+    isPricesLoading ||
+    stockEntries === undefined ||
+    invoiceLines === undefined
 
   const latestSellingPriceByItemId = useMemo(() => {
     const latestMap = new Map<string, number>()
@@ -93,8 +106,17 @@ export function SaleScreen() {
       available.set(key, (available.get(key) ?? 0) + entry.quantity)
     }
 
+    for (const line of invoiceLines ?? []) {
+      if (!line.weightLabel) continue
+      const parsed = parseWeightSuggestion(line.weightLabel)
+      if (!parsed) continue
+      const weightKey = toWeightKey(parsed.value, parsed.unit)
+      const key = `${line.itemId}::${weightKey}`
+      available.set(key, (available.get(key) ?? 0) - line.quantity)
+    }
+
     return available
-  }, [stockEntries])
+  }, [invoiceLines, stockEntries])
 
   const weightSuggestionsByItem = useMemo(() => {
     const suggestions = new Map<
@@ -268,10 +290,52 @@ export function SaleScreen() {
 
   const validateInvoiceUi = () => {
     if (!validateDraft()) return
-    showToast(
-      'Invoice UI data looks valid. Processing is in next PBI.',
-      'success',
-    )
+    showToast('Invoice data looks valid.', 'success')
+  }
+
+  const resetForm = () => {
+    setCustomerName('')
+    setContact('')
+    setSpecialRequest('')
+    setPaymentMode('UPI')
+    setLines([createEmptyLine()])
+  }
+
+  const openGenerateConfirmation = () => {
+    if (!validateDraft()) return
+    setIsConfirmOpen(true)
+  }
+
+  const saveInvoice = async () => {
+    if (!validateDraft()) return
+
+    setIsSavingInvoice(true)
+    try {
+      const created = await createInvoice({
+        invoice: {
+          customerName: customerName.trim(),
+          customerPhone: contact.trim() || undefined,
+          specialRequest: specialRequest.trim() || undefined,
+          paymentMethod: paymentMode,
+        },
+        lines: lines.map((line) => ({
+          itemId: line.itemId,
+          weightLabel: toWeightLabel(line.weightValue, line.weightUnit),
+          quantity: Number(line.quantity),
+          unitPrice: Number(line.sellingPrice),
+        })),
+      })
+
+      showToast(`Invoice ${created.invoice.invoiceNumber} created.`, 'success')
+      setIsConfirmOpen(false)
+      resetForm()
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Could not create invoice.'
+      showToast(message, 'error')
+    } finally {
+      setIsSavingInvoice(false)
+    }
   }
 
   const formatCurrency = (value: number) =>
@@ -539,10 +603,29 @@ export function SaleScreen() {
       </section>
 
       <div className="flex justify-end gap-2">
-        <Button onClick={validateInvoiceUi} type="button">
-          Validate Invoice UI
+        <Button onClick={validateInvoiceUi} type="button" variant="outline">
+          Validate
+        </Button>
+        <Button
+          disabled={isSavingInvoice}
+          onClick={openGenerateConfirmation}
+          type="button"
+        >
+          {isSavingInvoice ? 'Generating...' : 'Generate Invoice'}
         </Button>
       </div>
+
+      <ConfirmDialog
+        cancelLabel="Back"
+        confirmLabel={isSavingInvoice ? 'Generating...' : 'Generate'}
+        message={`Generate invoice for ${formatCurrency(grandTotal)} and deduct stock for selected items?`}
+        onCancel={() => {
+          if (!isSavingInvoice) setIsConfirmOpen(false)
+        }}
+        onConfirm={() => void saveInvoice()}
+        open={isConfirmOpen}
+        title="Confirm Invoice"
+      />
     </section>
   )
 }
