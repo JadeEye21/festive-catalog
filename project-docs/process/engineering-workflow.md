@@ -36,11 +36,21 @@ This sequence is mandatory by default for every PBI:
 6. Perform code review and record findings/resolution.
 7. Perform QA validation against acceptance criteria and record signoff.
 8. Run human/UAT testing with client for every PBI before merge.
-9. Wait for explicit client testing feedback and signoff.
-10. Wait for explicit client verdict ("all good"/approval) before proceeding.
-11. Merge feature branch into `develop`.
-12. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
-13. Notify client with summary, decisions, commands, QA result.
+9. Provide concise UAT test cases/checklist when requesting UAT from client.
+10. Wait for explicit client testing feedback and signoff.
+11. Wait for explicit client verdict ("all good"/approval) before proceeding.
+12. Immediately update both logs after UAT pass:
+    - `project-docs/prs/PBI-XX-local-pr.md`
+    - `project-docs/pbi-reports/PBI-XX.md`
+13. Record post-UAT refinement telemetry in the logs:
+    - count of post-implementation feedback rounds
+    - count of major requirement pivots/refinements
+    - count of UI polish iterations
+    - UAT cycle count and final verdict
+14. Share a quick concise post-UAT refinement summary with the client in chat.
+15. Merge feature branch into `develop`.
+16. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
+17. Notify client with summary, decisions, commands, QA result.
 
 No PBI is considered complete unless all required steps are done.
 
@@ -77,6 +87,7 @@ Create `project-docs/pbi-reports/PBI-XX.md` with:
 5. QA checklist and signoff
 6. Review notes
 7. Merge status
+8. Post-UAT refinement telemetry (iterations and UAT verdict)
 
 ## Required Git Commands (Reference)
 

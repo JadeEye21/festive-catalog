@@ -9,8 +9,8 @@ export function useSellingPrices() {
   const setSellingPrice = async (
     input: SellingPriceInput,
   ): Promise<SellingPrice> => {
-    if (input.sellingPrice <= 0) {
-      throw new Error('Selling price must be greater than 0')
+    if (input.sellingPrice < 0) {
+      throw new Error('Selling price cannot be negative')
     }
 
     const sellingPrice: SellingPrice = {
@@ -33,8 +33,8 @@ export function useSellingPrices() {
 
     const now = new Date().toISOString()
     const records = inputs.map((input) => {
-      if (input.sellingPrice <= 0) {
-        throw new Error('Selling price must be greater than 0')
+      if (input.sellingPrice < 0) {
+        throw new Error('Selling price cannot be negative')
       }
 
       return {
