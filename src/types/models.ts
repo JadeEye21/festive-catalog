@@ -1,6 +1,7 @@
 export type ISODateString = string
 
 export type PaymentMethod = 'UPI' | 'CASH' | 'MIXED'
+export type PurchasePaymentMethod = 'UPI' | 'CASH'
 
 export interface Item {
   id: string
@@ -26,6 +27,9 @@ export interface StockEntry {
   itemId: string
   buyingRate: number
   quantity: number
+  packLabel?: string
+  purchasePaymentMethod?: PurchasePaymentMethod
+  supplierName?: string
   dateAdded: ISODateString
   notes?: string
 }
@@ -34,6 +38,9 @@ export interface StockEntryInput {
   itemId: string
   buyingRate: number
   quantity: number
+  packLabel: string
+  purchasePaymentMethod: PurchasePaymentMethod
+  supplierName: string
   dateAdded?: ISODateString
   notes?: string
 }

@@ -28,11 +28,22 @@ export function useStock() {
       throw new Error('Quantity must be greater than 0')
     }
 
+    if (!input.packLabel.trim()) {
+      throw new Error('Pack size/label is required')
+    }
+
+    if (!input.supplierName.trim()) {
+      throw new Error('Supplier name is required')
+    }
+
     const stockEntry: StockEntry = {
       id: crypto.randomUUID(),
       itemId: input.itemId,
       buyingRate: input.buyingRate,
       quantity: input.quantity,
+      packLabel: input.packLabel.trim(),
+      purchasePaymentMethod: input.purchasePaymentMethod,
+      supplierName: input.supplierName.trim(),
       dateAdded: input.dateAdded ?? new Date().toISOString(),
       notes: input.notes?.trim() || undefined,
     }

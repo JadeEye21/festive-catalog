@@ -7,6 +7,7 @@ interface PageHeaderProps {
   subtitle?: string
   action?: ReactNode
   className?: string
+  subtitleClassName?: string
 }
 
 export function PageHeader({
@@ -14,6 +15,7 @@ export function PageHeader({
   subtitle,
   action,
   className,
+  subtitleClassName,
 }: PageHeaderProps) {
   return (
     <header
@@ -22,10 +24,17 @@ export function PageHeader({
         className,
       )}
     >
-      <div>
+      <div className="min-w-0">
         <h1 className="text-2xl font-bold text-foreground">{title}</h1>
         {subtitle ? (
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+          <p
+            className={cn(
+              'mt-1 text-sm text-muted-foreground',
+              subtitleClassName,
+            )}
+          >
+            {subtitle}
+          </p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
