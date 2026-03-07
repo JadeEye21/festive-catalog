@@ -9,11 +9,12 @@
 Implemented the full Item Catalog screen (`/catalog`) with:
 
 - Fuzzy search over catalog items
-- Add/edit item form with category dropdown + flexible stock format input
+- Add/edit item form with category dropdown + optional photo upload
 - Delete with confirmation dialog
 - Empty-state onboarding and toast feedback
 - Automatic alias generation in data layer (user does not enter aliases)
 - Category-wise quick-glance grouped list for fast scanning
+- Photo thumbnails in list for quicker item recognition
 
 This completes the first business-facing screen using PBI-04 (search) and PBI-05 (shared components).
 
@@ -22,7 +23,7 @@ This completes the first business-facing screen using PBI-04 (search) and PBI-05
 1. **Inline add/edit form** keeps flow simple for senior-friendly usage and avoids deep navigation.
 2. **Reuse of shared components** (`SearchBar`, `PageHeader`, `EmptyState`, `ConfirmDialog`) ensures consistency and avoids duplicated code.
 3. **Category dropdown with predefined values** keeps catalog consistent for quick-glance grouping.
-4. **Flexible stock format field** supports variable incoming stock patterns (example: `packet`, `packet 500g`, `packet 1kg`) without rigid unit constraints.
+4. **Optional photo upload per item** enables fast visual identification for stock and pricing entry.
 5. **Toasts for operation outcomes** provide immediate success/failure feedback after CRUD actions.
 6. **Auto-generated aliases in `useItems`** reduce user input complexity while preserving search tolerance for spelling variations.
 
@@ -52,6 +53,7 @@ This completes the first business-facing screen using PBI-04 (search) and PBI-05
 - `src/screens/CatalogScreen.tsx`
 - `src/hooks/useItems.ts`
 - `src/lib/searchAliases.ts`
+- `src/types/models.ts`
 - `project-docs/prs/PBI-06-local-pr.md`
 - `project-docs/pbi-reports/PBI-06.md`
 - `project-docs/process/engineering-workflow.md`

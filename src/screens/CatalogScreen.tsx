@@ -1,4 +1,4 @@
-import { Pencil, Plus, Tag, Trash2 } from 'lucide-react'
+import { ImagePlus, Pencil, Plus, Tag, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import {
@@ -13,7 +13,6 @@ import { useItems } from '@/hooks/useItems'
 import { useSearch } from '@/hooks/useSearch'
 import type { Item, ItemInput } from '@/types/models'
 
-const DEFAULT_UNIT = 'flexible'
 const categoryOptions = ['sweet', 'savoury', 'dry fruits', 'special'] as const
 const uncategorizedKey = 'uncategorized'
 
@@ -30,13 +29,13 @@ function getCategoryLabel(categoryKey: string) {
 interface ItemFormState {
   name: string
   category: string
-  unit: string
+  photoDataUrl?: string
 }
 
 const emptyFormState: ItemFormState = {
   name: '',
   category: '',
-  unit: DEFAULT_UNIT,
+  photoDataUrl: undefined,
 }
 
 function toFormState(item: Item): ItemFormState {
@@ -45,7 +44,7 @@ function toFormState(item: Item): ItemFormState {
   return {
     name: item.name,
     category: normalizedCategory === uncategorizedKey ? '' : normalizedCategory,
-    unit: item.unit,
+    photoDataUrl: item.photoDataUrl,
   }
 }
 
@@ -53,8 +52,17 @@ function toItemInput(formState: ItemFormState): ItemInput {
   return {
     name: formState.name,
     category: formState.category.trim() || undefined,
-    unit: formState.unit.trim() || DEFAULT_UNIT,
+    photoDataUrl: formState.photoDataUrl,
   }
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(new Error('Could not read file'))
+    reader.readAsDataURL(file)
+  })
 }
 
 export function CatalogScreen() {
@@ -131,9 +139,30 @@ export function CatalogScreen() {
     setFormState((current) => ({ ...current, [field]: value }))
   }
 
+  const handlePhotoSelect = async (file?: File) => {
+    if (!file) return
+
+    try {
+      const dataUrl = await readFileAsDataUrl(file)
+      setFormState((current) => ({ ...current, photoDataUrl: dataUrl }))
+      showToast('Photo added.', 'success')
+    } catch {
+      showToast('Could not read selected photo.', 'error')
+    }
+  }
+
+  const removePhoto = () => {
+    setFormState((current) => ({ ...current, photoDataUrl: undefined }))
+  }
+
   const handleSubmit = async () => {
     if (!formState.name.trim()) {
       showToast('Item name is required.', 'warning')
+      return
+    }
+
+    if (!formState.category.trim()) {
+      showToast('Category is required.', 'warning')
       return
     }
 
@@ -192,8 +221,8 @@ export function CatalogScreen() {
             {editingItem ? 'Edit Item' : 'Add Item'}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Search keywords are generated automatically. Category is fixed for
-            quick glance.
+            Search keywords are generated automatically. Add item photos for
+            faster visual selection in stock and pricing flows.
           </p>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -212,20 +241,7 @@ export function CatalogScreen() {
 
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Stock format (optional)
-              </span>
-              <input
-                className="h-12 w-full rounded-lg border bg-background px-3 text-base"
-                onChange={(event) => handleChange('unit', event.target.value)}
-                placeholder="packet, packet 500g, packet 1kg, kg, box"
-                type="text"
-                value={formState.unit}
-              />
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-foreground">
-                Category
+                Category *
               </span>
               <select
                 className="h-12 w-full rounded-lg border bg-background px-3 text-base"
@@ -242,6 +258,48 @@ export function CatalogScreen() {
                 ))}
               </select>
             </label>
+
+            <div className="space-y-2 md:col-span-2">
+              <span className="text-sm font-medium text-foreground">
+                Photo (optional)
+              </span>
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-3">
+                <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted">
+                  <ImagePlus className="size-4" />
+                  Upload photo
+                  <input
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(event) =>
+                      void handlePhotoSelect(event.target.files?.[0])
+                    }
+                    type="file"
+                  />
+                </label>
+
+                {formState.photoDataUrl ? (
+                  <>
+                    <img
+                      alt="Item preview"
+                      className="size-16 rounded-md border object-cover"
+                      src={formState.photoDataUrl}
+                    />
+                    <Button
+                      onClick={removePhoto}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      Remove photo
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No photo selected
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="mt-4 flex gap-2">
@@ -278,7 +336,7 @@ export function CatalogScreen() {
               Add your first item
             </Button>
           }
-          description="Create your catalog first. Spelling variations are handled automatically."
+          description="Create your catalog first. Category grouping and photo previews help quick entry."
           icon={<Tag className="size-6" />}
           title="No items in catalog yet"
         />
@@ -312,9 +370,24 @@ export function CatalogScreen() {
                           {item.name}
                         </h4>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          Stock format: {item.unit || DEFAULT_UNIT}
+                          {getCategoryLabel(normalizeCategory(item.category))}
                         </p>
                       </div>
+
+                      {item.photoDataUrl ? (
+                        <img
+                          alt={`${item.name} photo`}
+                          className="size-12 rounded-md border object-cover"
+                          src={item.photoDataUrl}
+                        />
+                      ) : (
+                        <div
+                          className="flex size-12 items-center justify-center rounded-md border bg-muted"
+                          aria-hidden
+                        >
+                          <Tag className="size-5 text-muted-foreground" />
+                        </div>
+                      )}
 
                       <div className="flex gap-2">
                         <Button

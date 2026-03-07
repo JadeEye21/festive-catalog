@@ -8,6 +8,7 @@ export interface Item {
   aliases: string[]
   category?: string
   unit: string
+  photoDataUrl?: string
   createdAt: ISODateString
   updatedAt: ISODateString
 }
@@ -16,7 +17,8 @@ export interface ItemInput {
   name: string
   aliases?: string[]
   category?: string
-  unit: string
+  unit?: string
+  photoDataUrl?: string
 }
 
 export interface StockEntry {
