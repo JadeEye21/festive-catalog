@@ -46,27 +46,31 @@ export function BottomNav() {
       aria-label="Primary navigation"
       className="fixed inset-x-0 bottom-0 z-50 border-t bg-white/95 backdrop-blur"
     >
-      <ul className="relative mx-auto grid h-20 w-full max-w-3xl grid-cols-5 items-center px-1">
+      <ul className="relative mx-auto grid h-20 w-full max-w-3xl grid-cols-5 items-center">
         <div
-          className="pointer-events-none absolute bottom-2 left-1 top-2 w-[calc(20%-0.5rem)] rounded-xl bg-emerald-600 shadow-md transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          className="pointer-events-none absolute bottom-2 top-2 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-[left] duration-300 ease-out"
+          style={{ left: `${activeIndex * 20}%` }}
         />
         {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
           const isActive = isPathActive(to)
 
           return (
-            <li className="z-10 flex justify-center" key={to}>
+            <li
+              className="z-10 flex h-full items-center justify-center px-1"
+              key={to}
+            >
               <NavLink
                 className={cn(
-                  'inline-flex min-h-12 min-w-12 flex-col items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-colors',
+                  'inline-flex h-16 w-full max-w-[92px] flex-col items-center justify-center rounded-xl px-2 text-[14px] font-semibold transition-colors',
                   isActive ? 'text-white' : 'text-slate-600',
                   isPrimary &&
-                    'border-2 border-emerald-700/50 bg-white/60 ring-2 ring-emerald-200/70',
+                    !isActive &&
+                    'bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-200',
                 )}
                 to={to}
               >
-                <Icon className={cn('mb-1 size-4', isPrimary && 'size-5')} />
-                <span>{label}</span>
+                <Icon className="mb-1 size-7" />
+                <span className="leading-none">{label}</span>
               </NavLink>
             </li>
           )
