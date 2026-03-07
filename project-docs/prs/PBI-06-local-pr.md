@@ -16,6 +16,7 @@ Replace catalog placeholder screen with full CRUD management for items: list, se
   - Category-wise quick-glance sections with item counts
   - Item cards showing name + thumbnail photo
   - Add/Edit inline form with required category dropdown + optional photo upload (no alias/unit input)
+  - Refined photo control UX with clear actions: Upload/Update, View, Remove
   - Delete confirmation using `ConfirmDialog`
   - Success/error/warning feedback via toast (`useToast`)
   - Empty state CTA when no items exist
@@ -26,6 +27,7 @@ Replace catalog placeholder screen with full CRUD management for items: list, se
   - Stores optional item photo data URL
 - Process update:
   - Updated workflow docs to enforce mandatory UAT for all PBIs
+  - Added mobile "Excel-like catalog" behavior to backlog plan
 
 ## Acceptance Criteria Check
 

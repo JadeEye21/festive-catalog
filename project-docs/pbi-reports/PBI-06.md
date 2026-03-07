@@ -26,6 +26,8 @@ This completes the first business-facing screen using PBI-04 (search) and PBI-05
 4. **Optional photo upload per item** enables fast visual identification for stock and pricing entry.
 5. **Toasts for operation outcomes** provide immediate success/failure feedback after CRUD actions.
 6. **Auto-generated aliases in `useItems`** reduce user input complexity while preserving search tolerance for spelling variations.
+7. **Photo action controls (Upload/Update, View, Remove)** reduce confusion versus centered upload-only control.
+8. **Mobile Excel-like catalog behavior** is explicitly moved to backlog as a dedicated future PBI.
 
 ## Commands Executed
 

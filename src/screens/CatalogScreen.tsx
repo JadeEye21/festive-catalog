@@ -1,5 +1,5 @@
 import { ImagePlus, Pencil, Plus, Tag, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import {
   ConfirmDialog,
@@ -75,6 +75,7 @@ export function CatalogScreen() {
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [formState, setFormState] = useState<ItemFormState>(emptyFormState)
   const [itemPendingDelete, setItemPendingDelete] = useState<Item | null>(null)
+  const photoInputRef = useRef<HTMLInputElement | null>(null)
 
   const { results } = useSearch(items, query, 300)
   const hasItems = items.length > 0
@@ -153,6 +154,15 @@ export function CatalogScreen() {
 
   const removePhoto = () => {
     setFormState((current) => ({ ...current, photoDataUrl: undefined }))
+  }
+
+  const openPhotoPreview = () => {
+    if (!formState.photoDataUrl) return
+    window.open(formState.photoDataUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const triggerPhotoPicker = () => {
+    photoInputRef.current?.click()
   }
 
   const handleSubmit = async () => {
@@ -263,42 +273,68 @@ export function CatalogScreen() {
               <span className="text-sm font-medium text-foreground">
                 Photo (optional)
               </span>
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-3">
-                <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted">
-                  <ImagePlus className="size-4" />
-                  Upload photo
-                  <input
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(event) =>
-                      void handlePhotoSelect(event.target.files?.[0])
-                    }
-                    type="file"
-                  />
-                </label>
-
+              <div className="flex items-center gap-3 rounded-lg border bg-background p-3">
                 {formState.photoDataUrl ? (
-                  <>
-                    <img
-                      alt="Item preview"
-                      className="size-16 rounded-md border object-cover"
-                      src={formState.photoDataUrl}
-                    />
-                    <Button
-                      onClick={removePhoto}
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                    >
-                      Remove photo
-                    </Button>
-                  </>
+                  <img
+                    alt="Item preview"
+                    className="size-16 shrink-0 rounded-md border object-cover"
+                    src={formState.photoDataUrl}
+                  />
                 ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No photo selected
-                  </p>
+                  <div className="flex size-16 shrink-0 items-center justify-center rounded-md border bg-muted">
+                    <ImagePlus className="size-5 text-muted-foreground" />
+                  </div>
                 )}
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">
+                    {formState.photoDataUrl
+                      ? 'Photo selected'
+                      : 'No photo selected'}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Use photo for faster item recognition.
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <Button
+                    onClick={triggerPhotoPicker}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    {formState.photoDataUrl ? 'Update' : 'Upload'}
+                  </Button>
+                  <Button
+                    disabled={!formState.photoDataUrl}
+                    onClick={openPhotoPreview}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    View
+                  </Button>
+                  <Button
+                    disabled={!formState.photoDataUrl}
+                    onClick={removePhoto}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    Remove
+                  </Button>
+                </div>
               </div>
+              <input
+                accept="image/*"
+                className="hidden"
+                onChange={(event) =>
+                  void handlePhotoSelect(event.target.files?.[0])
+                }
+                ref={photoInputRef}
+                type="file"
+              />
             </div>
           </div>
 
