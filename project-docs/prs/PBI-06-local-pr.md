@@ -15,6 +15,7 @@ Replace catalog placeholder screen with full CRUD management for items: list, se
   - Fuzzy search via `SearchBar` + `useSearch`
   - Category-wise quick-glance sections with item counts
   - Item cards showing name + thumbnail photo
+  - Row layout refined so thumbnail aligns with name/category block (no centered "sore thumb" control)
   - Add/Edit inline form with required category dropdown + optional photo upload (no alias/unit input)
   - Refined photo control UX with clear actions: Upload/Update, View, Remove
   - Delete confirmation using `ConfirmDialog`

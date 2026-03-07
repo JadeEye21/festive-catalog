@@ -15,6 +15,7 @@ Implemented the full Item Catalog screen (`/catalog`) with:
 - Automatic alias generation in data layer (user does not enter aliases)
 - Category-wise quick-glance grouped list for fast scanning
 - Photo thumbnails in list for quicker item recognition
+- Row alignment polish for photo + text grouping to keep visual rhythm clean
 
 This completes the first business-facing screen using PBI-04 (search) and PBI-05 (shared components).
 

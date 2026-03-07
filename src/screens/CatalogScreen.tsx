@@ -400,32 +400,33 @@ export function CatalogScreen() {
                     className="rounded-lg border bg-background p-3"
                     key={item.id}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h4 className="text-base font-semibold text-foreground">
-                          {item.name}
-                        </h4>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {getCategoryLabel(normalizeCategory(item.category))}
-                        </p>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        {item.photoDataUrl ? (
+                          <img
+                            alt={`${item.name} photo`}
+                            className="size-12 shrink-0 rounded-md border object-cover"
+                            src={item.photoDataUrl}
+                          />
+                        ) : (
+                          <div
+                            className="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted"
+                            aria-hidden
+                          >
+                            <Tag className="size-5 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h4 className="truncate text-base font-semibold text-foreground">
+                            {item.name}
+                          </h4>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {getCategoryLabel(normalizeCategory(item.category))}
+                          </p>
+                        </div>
                       </div>
 
-                      {item.photoDataUrl ? (
-                        <img
-                          alt={`${item.name} photo`}
-                          className="size-12 rounded-md border object-cover"
-                          src={item.photoDataUrl}
-                        />
-                      ) : (
-                        <div
-                          className="flex size-12 items-center justify-center rounded-md border bg-muted"
-                          aria-hidden
-                        >
-                          <Tag className="size-5 text-muted-foreground" />
-                        </div>
-                      )}
-
-                      <div className="flex gap-2">
+                      <div className="flex shrink-0 gap-2">
                         <Button
                           onClick={() => openEditForm(item)}
                           size="sm"
