@@ -31,36 +31,38 @@ export function BottomNav({ className }: BottomNavProps) {
         className,
       )}
     >
-      <ul className="relative mx-auto grid h-20 w-full max-w-3xl grid-cols-5 items-center">
-        <div
-          className="pointer-events-none absolute bottom-2 top-2 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-[left] duration-300 ease-out"
-          style={{ left: `${activeIndex * 20}%` }}
-        />
-        {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
-          const isActive = isPathActive(to)
+      <div className="mx-auto w-full max-w-3xl px-4">
+        <ul className="relative grid h-20 grid-cols-5 items-center">
+          <div
+            className="pointer-events-none absolute bottom-2 top-2 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-[left] duration-300 ease-out"
+            style={{ left: `${activeIndex * 20}%` }}
+          />
+          {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
+            const isActive = isPathActive(to)
 
-          return (
-            <li
-              className="z-10 flex h-full items-center justify-center px-1"
-              key={to}
-            >
-              <NavLink
-                className={cn(
-                  'inline-flex h-16 w-full max-w-[92px] flex-col items-center justify-center rounded-xl px-2 text-[14px] font-semibold transition-colors',
-                  isActive ? 'text-white' : 'text-muted-foreground',
-                  isPrimary &&
-                    !isActive &&
-                    'bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:ring-emerald-800',
-                )}
-                to={to}
+            return (
+              <li
+                className="z-10 flex h-full items-center justify-center px-1"
+                key={to}
               >
-                <Icon className="mb-1 size-7" />
-                <span className="leading-none">{label}</span>
-              </NavLink>
-            </li>
-          )
-        })}
-      </ul>
+                <NavLink
+                  className={cn(
+                    'inline-flex h-16 w-full max-w-[92px] flex-col items-center justify-center rounded-xl px-2 text-[14px] font-semibold transition-colors',
+                    isActive ? 'text-white' : 'text-muted-foreground',
+                    isPrimary &&
+                      !isActive &&
+                      'bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:ring-emerald-800',
+                  )}
+                  to={to}
+                >
+                  <Icon className="mb-1 size-7" />
+                  <span className="leading-none">{label}</span>
+                </NavLink>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
     </nav>
   )
 }
