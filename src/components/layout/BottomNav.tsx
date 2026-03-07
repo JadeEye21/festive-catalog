@@ -27,7 +27,7 @@ export function BottomNav({ className }: BottomNavProps) {
     <nav
       aria-label="Primary navigation"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 border-t bg-white/95 backdrop-blur',
+        'fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 backdrop-blur',
         className,
       )}
     >
@@ -47,10 +47,10 @@ export function BottomNav({ className }: BottomNavProps) {
               <NavLink
                 className={cn(
                   'inline-flex h-16 w-full max-w-[92px] flex-col items-center justify-center rounded-xl px-2 text-[14px] font-semibold transition-colors',
-                  isActive ? 'text-white' : 'text-slate-600',
+                  isActive ? 'text-white' : 'text-muted-foreground',
                   isPrimary &&
                     !isActive &&
-                    'bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-200',
+                    'bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:ring-emerald-800',
                 )}
                 to={to}
               >
