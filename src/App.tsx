@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
+import { ToastProvider } from '@/components/shared/ToastNotification'
 import { CatalogScreen } from '@/screens/CatalogScreen'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { NotFoundScreen } from '@/screens/NotFoundScreen'
@@ -10,17 +11,19 @@ import { StockScreen } from '@/screens/StockScreen'
 
 function App() {
   return (
-    <Routes>
-      <Route element={<AppShell />} path="/">
-        <Route element={<HomeScreen />} index />
-        <Route element={<StockScreen />} path="stock" />
-        <Route element={<PricesScreen />} path="prices" />
-        <Route element={<SaleScreen />} path="sale" />
-        <Route element={<CatalogScreen />} path="catalog" />
-      </Route>
-      <Route element={<Navigate replace to="/" />} path="/home" />
-      <Route element={<NotFoundScreen />} path="*" />
-    </Routes>
+    <ToastProvider>
+      <Routes>
+        <Route element={<AppShell />} path="/">
+          <Route element={<HomeScreen />} index />
+          <Route element={<StockScreen />} path="stock" />
+          <Route element={<PricesScreen />} path="prices" />
+          <Route element={<SaleScreen />} path="sale" />
+          <Route element={<CatalogScreen />} path="catalog" />
+        </Route>
+        <Route element={<Navigate replace to="/" />} path="/home" />
+        <Route element={<NotFoundScreen />} path="*" />
+      </Routes>
+    </ToastProvider>
   )
 }
 
