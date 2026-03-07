@@ -31,11 +31,11 @@ export function SidebarNav({
       aria-label="Primary navigation"
       className="sticky top-6 h-[calc(100vh-3rem)]"
     >
-      <div className="h-full rounded-xl border bg-white p-3 shadow-sm">
+      <div className="h-full rounded-xl border bg-card p-3 shadow-sm">
         <div className="mb-4">
           <button
             className={cn(
-              'relative h-14 rounded-xl text-slate-700 transition-colors hover:bg-slate-100',
+              'relative h-14 rounded-xl text-foreground transition-colors hover:bg-muted',
               collapsed
                 ? 'inline-flex w-14 items-center justify-center'
                 : 'grid w-full grid-cols-[56px_minmax(0,1fr)] items-center',
@@ -88,8 +88,10 @@ export function SidebarNav({
                       : 'grid w-full grid-cols-[56px_minmax(0,1fr)] items-center',
                     active
                       ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100',
-                    isPrimary && !active && 'bg-emerald-50 text-emerald-700',
+                      : 'text-foreground hover:bg-muted',
+                    isPrimary &&
+                      !active &&
+                      'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
                   )}
                   title={label}
                   to={to}

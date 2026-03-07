@@ -10,10 +10,10 @@ export function PlaceholderScreen({
   description,
 }: PlaceholderScreenProps) {
   return (
-    <section className="rounded-xl border bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      <p className="mt-2 text-slate-600">{description}</p>
-      <p className="mt-4 text-sm text-slate-500">
+    <section className="rounded-xl border bg-card p-6 shadow-sm">
+      <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+      <p className="mt-2 text-muted-foreground">{description}</p>
+      <p className="mt-4 text-sm text-muted-foreground">
         Current route: <code>{routePath}</code>
       </p>
     </section>
