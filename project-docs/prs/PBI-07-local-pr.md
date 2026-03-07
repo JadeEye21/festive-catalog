@@ -13,17 +13,33 @@ Replace stock placeholder with a pack-wise stock workflow aligned to business op
 - Implemented `src/screens/StockScreen.tsx`:
   - Search bar with fuzzy filtering
   - Sort options: name, low stock first
+  - Search + sort controls share one row on small screens for compact layout
   - Stock list per item showing:
-    - current pack quantity (added - sold via invoice lines)
-    - aligned pack mix summary lines (example: `6 packs - 500gm`, `2 packs - 1kg`)
-    - low-stock state (healthy / low / out of stock)
+    - aligned `Weight` breakdown in dedicated right panel space
+    - quantity/weight column header removed to reduce visual noise
+    - max 3 rows visible by default with `View more` / `View less`
+    - singular/plural wording fix (`1 pack`, `2 packs`)
+    - low/out stock remains indicated by yellow/red card coloring
+    - item image placement updated:
+      - small screens: image and quantity/weight rows are parallel in same row (separate columns)
+      - larger screens: image in middle column between item name and quantity/weight rows
+    - final responsive placement of `Show History`:
+      - small screens: name row right-side slot
+      - wide screens: left info block under name/category
   - Expandable stock history per item (date, pack size, quantity, buying rate, payment mode, supplier, notes)
   - Add stock form with:
     - searchable `ItemSelector`
     - inline quick-add item from stock flow
-    - pack size as `value + unit` with fixed unit options (`none`, `kg`, `gm`)
+    - `Weight` as `value + unit` with fixed unit options (`none`, `kg`, `gm`)
+    - quick weight suggestions from previous entries of selected item
+    - supplier suggestions from prior supplier names
+    - previous buying price hint from latest entry of selected item
+    - dark-theme friendly supplier autofill styling
     - buying price, quantity, purchase payment mode (UPI/CASH), supplier name, notes, date
     - validation and toast feedback
+  - Stock page header on small screens:
+    - keeps `Add Stock` action in the same header row
+    - truncates subtitle with ellipsis to preserve space
 - Updated stock data model:
   - `StockEntry` includes `packLabel`, `purchasePaymentMethod`, `supplierName`
   - Dexie schema version bump to include new stock entry fields/indexes

@@ -115,6 +115,26 @@ function formatPurchaseMethod(method?: PurchasePaymentMethod) {
   return method ?? 'Unknown'
 }
 
+function packWord(quantity: number) {
+  return quantity === 1 ? 'pack' : 'packs'
+}
+
+function parsePackLabelToFormValue(
+  label: string,
+): { value: string; unit: PackUnit } | null {
+  const normalized = normalizePackLabel(label)
+  const match = normalized.match(/^(\d+(?:\.\d+)?)(kg|gm)?$/i)
+
+  if (!match) {
+    return null
+  }
+
+  return {
+    value: match[1],
+    unit: (match[2]?.toLowerCase() as PackUnit | undefined) ?? 'none',
+  }
+}
+
 export function StockScreen() {
   const { items, isLoading: isItemsLoading, addItem } = useItems()
   const { stockEntries, isLoading: isStockLoading, addStockEntry } = useStock()
@@ -136,6 +156,7 @@ export function StockScreen() {
   const [dateAdded, setDateAdded] = useState(toLocalDateInputValue())
   const [isSaving, setIsSaving] = useState(false)
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<string[]>([])
+  const [expandedWeightIds, setExpandedWeightIds] = useState<string[]>([])
   const [showInlineItemForm, setShowInlineItemForm] = useState(false)
   const [inlineItemForm, setInlineItemForm] = useState<InlineItemFormState>({
     name: '',
@@ -202,6 +223,38 @@ export function StockScreen() {
     [items, selectedItemId],
   )
 
+  const selectedItemHistory = useMemo(
+    () => (selectedItemId ? (entriesByItem.get(selectedItemId) ?? []) : []),
+    [entriesByItem, selectedItemId],
+  )
+
+  const previousBuyingRate = selectedItemHistory[0]?.buyingRate
+
+  const supplierSuggestions = useMemo(() => {
+    const unique = new Set(
+      stockEntries
+        .map((entry) => entry.supplierName?.trim())
+        .filter((value): value is string => Boolean(value)),
+    )
+    return [...unique].sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: 'base' }),
+    )
+  }, [stockEntries])
+
+  const weightSuggestions = useMemo(() => {
+    const unique = new Set(
+      selectedItemHistory
+        .map((entry) => normalizePackLabel(entry.packLabel ?? ''))
+        .filter((value) => value && value !== 'unspecified'),
+    )
+    return [...unique].sort((a, b) =>
+      a.localeCompare(b, undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      }),
+    )
+  }, [selectedItemHistory])
+
   const resetAddStockForm = () => {
     setSelectedItemId(undefined)
     setBuyingRate('')
@@ -218,6 +271,14 @@ export function StockScreen() {
 
   const toggleHistory = (itemId: string) => {
     setExpandedHistoryIds((current) =>
+      current.includes(itemId)
+        ? current.filter((id) => id !== itemId)
+        : [...current, itemId],
+    )
+  }
+
+  const toggleWeightView = (itemId: string) => {
+    setExpandedWeightIds((current) =>
       current.includes(itemId)
         ? current.filter((id) => id !== itemId)
         : [...current, itemId],
@@ -269,13 +330,13 @@ export function StockScreen() {
     }
 
     if (!packSizeValue.trim()) {
-      showToast('Pack size is required.', 'warning')
+      showToast('Weight is required.', 'warning')
       return
     }
 
     const parsedPackSizeValue = Number(packSizeValue)
     if (!Number.isFinite(parsedPackSizeValue) || parsedPackSizeValue <= 0) {
-      showToast('Pack size must be greater than 0.', 'warning')
+      showToast('Weight must be greater than 0.', 'warning')
       return
     }
 
@@ -318,8 +379,10 @@ export function StockScreen() {
   return (
     <section className="space-y-4">
       <PageHeader
+        className="flex-nowrap"
         title="Stock Management"
         subtitle="Track incoming packs by size and maintain purchase details."
+        subtitleClassName="max-w-[58vw] truncate md:max-w-none md:whitespace-normal"
         action={
           <Button
             type="button"
@@ -331,10 +394,10 @@ export function StockScreen() {
         }
       />
 
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(150px,42%)] gap-2 md:grid-cols-[minmax(0,1fr)_220px] md:gap-3">
         <SearchBar value={query} onChange={setQuery} />
         <select
-          className="h-12 rounded-xl border bg-card px-3 text-base"
+          className="h-12 rounded-xl border bg-card px-3 text-sm md:text-base"
           onChange={(event) => setSortBy(event.target.value as StockSortOption)}
           value={sortBy}
         >
@@ -423,14 +486,15 @@ export function StockScreen() {
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Pack size *
+                Weight *
               </span>
               <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2">
                 <input
                   className="h-12 rounded-lg border bg-background px-3 text-base"
+                  inputMode="decimal"
                   min={0}
                   onChange={(event) => setPackSizeValue(event.target.value)}
-                  placeholder="500"
+                  placeholder="Weight value"
                   step="0.01"
                   type="number"
                   value={packSizeValue}
@@ -444,11 +508,30 @@ export function StockScreen() {
                 >
                   {packUnitOptions.map((unit) => (
                     <option key={unit} value={unit}>
-                      {unit}
+                      {unit === 'none' ? 'none' : unit}
                     </option>
                   ))}
                 </select>
               </div>
+              {weightSuggestions.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {weightSuggestions.slice(0, 6).map((suggestion) => (
+                    <button
+                      className="rounded-full border bg-background px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
+                      key={suggestion}
+                      onClick={() => {
+                        const parsed = parsePackLabelToFormValue(suggestion)
+                        if (!parsed) return
+                        setPackSizeValue(parsed.value)
+                        setPackUnit(parsed.unit)
+                      }}
+                      type="button"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </label>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
@@ -463,6 +546,11 @@ export function StockScreen() {
                 type="number"
                 value={buyingRate}
               />
+              {previousBuyingRate ? (
+                <p className="text-xs text-muted-foreground">
+                  Previous: {previousBuyingRate.toFixed(2)}
+                </p>
+              ) : null}
             </label>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
@@ -504,11 +592,20 @@ export function StockScreen() {
               </span>
               <input
                 className="h-12 rounded-lg border bg-background px-3 text-base"
+                list="supplier-suggestions"
+                autoComplete="off"
                 onChange={(event) => setSupplierName(event.target.value)}
-                placeholder="Whom did you purchase from?"
+                placeholder="Supplier name"
                 type="text"
                 value={supplierName}
               />
+              {supplierSuggestions.length > 0 ? (
+                <datalist id="supplier-suggestions">
+                  {supplierSuggestions.map((supplier) => (
+                    <option key={supplier} value={supplier} />
+                  ))}
+                </datalist>
+              ) : null}
             </label>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">Date</span>
@@ -570,8 +667,12 @@ export function StockScreen() {
           {stockRows.map(({ item, metrics }) => {
             const variant = lowStockVariant(metrics.currentQty)
             const isExpanded = expandedHistoryIds.includes(item.id)
+            const isWeightExpanded = expandedWeightIds.includes(item.id)
             const history = entriesByItem.get(item.id) ?? []
             const packSummary = buildPackSummary(history)
+            const visiblePackSummary = isWeightExpanded
+              ? packSummary
+              : packSummary.slice(0, 3)
 
             return (
               <li
@@ -584,25 +685,77 @@ export function StockScreen() {
                 )}
                 key={item.id}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-semibold text-foreground">
+                <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-3 md:grid-cols-[minmax(0,1fr)_120px_minmax(220px,280px)]">
+                  <div className="col-start-1 row-start-1 md:col-start-1 md:row-start-1">
+                    <h3 className="text-2xl font-semibold text-foreground">
                       {item.name}
                     </h3>
                     <p className="text-sm text-muted-foreground">
                       {item.category ?? 'Uncategorized'}
                     </p>
+                    <Button
+                      className="mt-2 hidden md:inline-flex"
+                      onClick={() => toggleHistory(item.id)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      {isExpanded ? (
+                        <>
+                          <ChevronUp className="mr-1 size-4" />
+                          Hide History
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="mr-1 size-4" />
+                          Show History
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  <div className="col-start-2 row-start-1 justify-self-end md:hidden">
+                    <Button
+                      onClick={() => toggleHistory(item.id)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      {isExpanded ? (
+                        <>
+                          <ChevronUp className="mr-1 size-4" />
+                          Hide History
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="mr-1 size-4" />
+                          Show History
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  <div className="col-start-2 row-start-2 justify-self-end md:col-start-2 md:row-start-1">
+                    {item.photoDataUrl ? (
+                      <img
+                        alt={`${item.name} item`}
+                        className="size-[88px] rounded-lg border object-cover md:size-[120px]"
+                        src={item.photoDataUrl}
+                      />
+                    ) : (
+                      <div className="size-[88px] rounded-lg border bg-muted md:size-[120px]" />
+                    )}
+                  </div>
+                  <div className="col-start-1 row-start-2 md:col-start-3 md:row-start-1">
                     {packSummary.length > 0 ? (
-                      <div className="mt-2 space-y-1">
-                        {packSummary.map(({ packLabel, qty }) => (
+                      <div className="space-y-1">
+                        {visiblePackSummary.map(({ packLabel, qty }) => (
                           <div
-                            className="grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)] items-center gap-2 text-sm"
+                            className="grid grid-cols-[minmax(132px,auto)_minmax(0,1fr)] items-center gap-2 text-base"
                             key={`${item.id}-${packLabel}`}
                           >
-                            <span className="font-semibold text-foreground">
-                              {qty} packs
+                            <span className="text-lg font-semibold text-foreground">
+                              {qty} {packWord(qty)}
                             </span>
-                            <span className="text-muted-foreground">
+                            <span className="text-lg text-muted-foreground">
                               {packLabel}
                             </span>
                           </div>
@@ -613,59 +766,18 @@ export function StockScreen() {
                         No pack entries yet
                       </p>
                     )}
-                  </div>
-
-                  <div className="grid min-w-[240px] grid-cols-1 gap-2 text-sm">
-                    <div>
-                      <p className="text-muted-foreground">
-                        Current packs (net)
-                      </p>
-                      <p className="font-semibold text-foreground">
-                        {metrics.currentQty}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Status</p>
-                      <p
-                        className={cn(
-                          'font-semibold',
-                          variant === 'normal' &&
-                            'text-emerald-700 dark:text-emerald-400',
-                          variant === 'warning' &&
-                            'text-amber-700 dark:text-amber-400',
-                          variant === 'critical' &&
-                            'text-red-700 dark:text-red-400',
-                        )}
+                    {packSummary.length > 3 ? (
+                      <Button
+                        className="mt-2 px-0 text-sm"
+                        onClick={() => toggleWeightView(item.id)}
+                        size="sm"
+                        type="button"
+                        variant="link"
                       >
-                        {variant === 'normal'
-                          ? 'Healthy'
-                          : variant === 'warning'
-                            ? 'Low stock'
-                            : 'Out of stock'}
-                      </p>
-                    </div>
+                        {isWeightExpanded ? 'View less' : 'View more'}
+                      </Button>
+                    ) : null}
                   </div>
-                </div>
-
-                <div className="mt-3">
-                  <Button
-                    onClick={() => toggleHistory(item.id)}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    {isExpanded ? (
-                      <>
-                        <ChevronUp className="mr-1 size-4" />
-                        Hide History
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="mr-1 size-4" />
-                        Show History
-                      </>
-                    )}
-                  </Button>
                 </div>
 
                 {isExpanded ? (
@@ -686,7 +798,7 @@ export function StockScreen() {
                                 {formatDateLabel(entry.dateAdded)}
                               </span>
                               <span className="text-muted-foreground">
-                                {entry.quantity} packs of{' '}
+                                {entry.quantity} {packWord(entry.quantity)} of{' '}
                                 {normalizePackLabel(
                                   entry.packLabel ?? 'Unspecified size',
                                 )}
