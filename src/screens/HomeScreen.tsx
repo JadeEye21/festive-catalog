@@ -14,8 +14,6 @@ import { db } from '@/db/database'
 import { clearSeedData, seedDatabase } from '@/db/seed'
 import type { PaymentMethod, PurchasePaymentMethod } from '@/types/models'
 
-const IS_DEV = import.meta.env.DEV
-
 const LOW_STOCK_THRESHOLD = 5
 const SOLD_BREAKDOWN_COLORS = [
   'bg-fuchsia-500',
@@ -815,58 +813,56 @@ export function HomeScreen() {
         )}
       </section>
 
-      {IS_DEV ? (
-        <section className="rounded-xl border border-dashed border-amber-500 bg-amber-50 p-3 shadow-sm dark:bg-amber-950/20">
-          <h2 className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-            Dev tools
-          </h2>
-          <div className="mt-2 flex gap-2">
-            <Button
-              disabled={isSeeding}
-              onClick={async () => {
-                setIsSeeding(true)
-                try {
-                  const seeded = await seedDatabase()
-                  showToast(
-                    seeded
-                      ? 'Sample data seeded successfully.'
-                      : 'Database already has data.',
-                    seeded ? 'success' : 'warning',
-                  )
-                } catch {
-                  showToast('Seed failed.', 'error')
-                } finally {
-                  setIsSeeding(false)
-                }
-              }}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {isSeeding ? 'Seeding...' : 'Seed sample data'}
-            </Button>
-            <Button
-              disabled={isSeeding}
-              onClick={async () => {
-                setIsSeeding(true)
-                try {
-                  await clearSeedData()
-                  showToast('All data cleared.', 'success')
-                } catch {
-                  showToast('Clear failed.', 'error')
-                } finally {
-                  setIsSeeding(false)
-                }
-              }}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              Clear all data
-            </Button>
-          </div>
-        </section>
-      ) : null}
+      <section className="rounded-xl border border-dashed border-amber-500 bg-amber-50 p-3 shadow-sm dark:bg-amber-950/20">
+        <h2 className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+          Demo tools
+        </h2>
+        <div className="mt-2 flex gap-2">
+          <Button
+            disabled={isSeeding}
+            onClick={async () => {
+              setIsSeeding(true)
+              try {
+                const seeded = await seedDatabase()
+                showToast(
+                  seeded
+                    ? 'Sample data seeded successfully.'
+                    : 'Database already has data.',
+                  seeded ? 'success' : 'warning',
+                )
+              } catch {
+                showToast('Seed failed.', 'error')
+              } finally {
+                setIsSeeding(false)
+              }
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {isSeeding ? 'Seeding...' : 'Seed sample data'}
+          </Button>
+          <Button
+            disabled={isSeeding}
+            onClick={async () => {
+              setIsSeeding(true)
+              try {
+                await clearSeedData()
+                showToast('All data cleared.', 'success')
+              } catch {
+                showToast('Clear failed.', 'error')
+              } finally {
+                setIsSeeding(false)
+              }
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Clear all data
+          </Button>
+        </div>
+      </section>
     </section>
   )
 }
