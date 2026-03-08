@@ -1,19 +1,29 @@
-import { Button } from '@/components/ui/button'
+import { Navigate, Route, Routes } from 'react-router-dom'
+
+import { AppShell } from '@/components/layout/AppShell'
+import { ToastProvider } from '@/components/shared/ToastNotification'
+import { CatalogScreen } from '@/screens/CatalogScreen'
+import { HomeScreen } from '@/screens/HomeScreen'
+import { NotFoundScreen } from '@/screens/NotFoundScreen'
+import { PricesScreen } from '@/screens/PricesScreen'
+import { SaleScreen } from '@/screens/SaleScreen'
+import { StockScreen } from '@/screens/StockScreen'
 
 function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-4">
-      <div className="w-full rounded-xl border bg-white p-8 shadow-sm">
-        <h1 className="mb-3 text-3xl font-semibold text-slate-900">
-          Festive Catalog
-        </h1>
-        <p className="mb-6 text-slate-600">
-          Project foundation is ready. Next PBIs will add inventory, pricing,
-          invoices, and analytics.
-        </p>
-        <Button type="button">shadcn Button Smoke Test</Button>
-      </div>
-    </main>
+    <ToastProvider>
+      <Routes>
+        <Route element={<AppShell />} path="/">
+          <Route element={<HomeScreen />} index />
+          <Route element={<StockScreen />} path="stock" />
+          <Route element={<PricesScreen />} path="prices" />
+          <Route element={<SaleScreen />} path="sale" />
+          <Route element={<CatalogScreen />} path="catalog" />
+        </Route>
+        <Route element={<Navigate replace to="/" />} path="/home" />
+        <Route element={<NotFoundScreen />} path="*" />
+      </Routes>
+    </ToastProvider>
   )
 }
 

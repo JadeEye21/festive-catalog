@@ -35,11 +35,24 @@ This sequence is mandatory by default for every PBI:
 5. Create PR artifact (`project-docs/prs/PBI-XX-local-pr.md`) if remote PR is unavailable.
 6. Perform code review and record findings/resolution.
 7. Perform QA validation against acceptance criteria and record signoff.
-8. Merge feature branch into `develop`.
-9. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
-10. Notify client with summary, decisions, commands, QA result.
+8. Run human/UAT testing with client for every PBI before merge.
+9. Provide concise UAT test cases/checklist when requesting UAT from client.
+10. Wait for explicit client testing feedback and signoff.
+11. Wait for explicit client verdict ("all good"/approval) before proceeding.
+12. Immediately update both logs after UAT pass:
+    - `project-docs/prs/PBI-XX-local-pr.md`
+    - `project-docs/pbi-reports/PBI-XX.md`
+13. Record post-UAT refinement telemetry in the logs:
+    - count of post-implementation feedback rounds
+    - count of major requirement pivots/refinements
+    - count of UI polish iterations
+    - UAT cycle count and final verdict
+14. Share a quick concise post-UAT refinement summary with the client in chat.
+15. Merge feature branch into `develop`.
+16. Record merge status in `project-docs/pbi-reports/PBI-XX.md`.
+17. Notify client with summary, decisions, commands, QA result.
 
-No PBI is considered complete unless all 10 steps are done.
+No PBI is considered complete unless all required steps are done.
 
 ## PR Requirement (Local PR Artifact)
 
@@ -74,6 +87,7 @@ Create `project-docs/pbi-reports/PBI-XX.md` with:
 5. QA checklist and signoff
 6. Review notes
 7. Merge status
+8. Post-UAT refinement telemetry (iterations and UAT verdict)
 
 ## Required Git Commands (Reference)
 
@@ -93,3 +107,16 @@ Typical command set per PBI:
 ## Note on "Thinking Flow"
 
 Detailed internal chain-of-thought is not recorded. Instead, each report includes a transparent decision log and rationale sufficient for engineering audit and handover.
+
+## Responsive Layout Rule
+
+- For moving/highlighted UI elements that must stay aligned across screen sizes (for example: bottom-nav active pills, animated selectors, tab indicators), use percentage or fraction-based sizing and positioning.
+- Avoid hardcoded pixel offsets for cross-container alignment behavior.
+- Use pixel values for local fixed-scale concerns only (icon sizes, border widths, radius, spacing tokens where movement math is not involved).
+
+## Android / Gradle Build Debugging
+
+- **Validate scaffolded versions.** When Capacitor (or any tool) generates an Android project, check that every dependency version in `variables.gradle` and `build.gradle` actually exists in Maven/Google repos before troubleshooting toolchain issues.
+- **Diagnose with `--info` first.** On any Gradle build failure, run `./gradlew assembleDebug --info` immediately. Do not guess-and-retry with version swaps without reading the full resolution log.
+- **Two-strike escalation.** If the same error persists after 2 fix attempts, change diagnostic strategy entirely (read `--info` output, search issue trackers for the exact error, or ask the user to provide full logs).
+- **JDK requirement.** This project uses JDK 21 for Android builds. JDK 25 is incompatible with current Gradle/AGP toolchain.
