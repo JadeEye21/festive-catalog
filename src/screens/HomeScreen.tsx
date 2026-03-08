@@ -288,6 +288,11 @@ export function HomeScreen() {
   )
   const grossProfit = totalRevenue - totalCost
 
+  const totalStockInvestment = stockEntries.reduce(
+    (sum, entry) => sum + entry.buyingRate * entry.quantity,
+    0,
+  )
+
   const totalItems = items.length
   const lowStockItems = stockRows.filter(
     (row) => row.currentQty > 0 && row.currentQty <= LOW_STOCK_THRESHOLD,
@@ -490,6 +495,23 @@ export function HomeScreen() {
           </p>
         </div>
       </section>
+
+      <div className="rounded-xl border-l-4 border-purple-500 bg-card p-3 shadow-sm">
+        <p className="text-xs font-medium text-muted-foreground">
+          Stock investment
+        </p>
+        <p className="mt-1 text-2xl font-bold text-purple-700 dark:text-purple-400">
+          <span className="sm:hidden">
+            {formatCompactCurrency(totalStockInvestment)}
+          </span>
+          <span className="hidden sm:inline">
+            {formatCurrency(totalStockInvestment)}
+          </span>
+        </p>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          Total spent on buying stock
+        </p>
+      </div>
 
       <SnapshotBars
         revenue={totalRevenue}
