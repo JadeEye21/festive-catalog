@@ -64,7 +64,12 @@ const createEmptyLine = (): SaleLineDraft => ({
 
 export function SaleScreen() {
   const { items, isLoading: isItemsLoading } = useItems()
-  const { sellingPrices, isLoading: isPricesLoading } = useSellingPrices()
+  const {
+    latestSellingPriceByItemPack,
+    normalizePackLabel,
+    priceKey,
+    isLoading: isPricesLoading,
+  } = useSellingPrices()
   const { createInvoice } = useInvoices()
   const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
   const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
@@ -84,20 +89,23 @@ export function SaleScreen() {
     stockEntries === undefined ||
     invoiceLines === undefined
 
-  const latestSellingPriceByItemId = useMemo(() => {
-    const latestMap = new Map<string, number>()
-    const latestDateByItem = new Map<string, string>()
-
-    for (const priceRecord of sellingPrices) {
-      const previousDate = latestDateByItem.get(priceRecord.itemId)
-      if (!previousDate || priceRecord.effectiveFrom > previousDate) {
-        latestDateByItem.set(priceRecord.itemId, priceRecord.effectiveFrom)
-        latestMap.set(priceRecord.itemId, priceRecord.sellingPrice)
-      }
-    }
-
-    return latestMap
-  }, [sellingPrices])
+  const getAutoSellingPrice = (
+    itemId: string,
+    weightValue: string,
+    weightUnit: WeightUnit,
+  ) => {
+    const normalizedWeight = normalizePackLabel(
+      toWeightLabel(weightValue, weightUnit),
+    )
+    const byPack =
+      normalizedWeight &&
+      latestSellingPriceByItemPack.get(priceKey(itemId, normalizedWeight))
+        ?.sellingPrice
+    const itemDefault = latestSellingPriceByItemPack.get(
+      priceKey(itemId),
+    )?.sellingPrice
+    return byPack ?? itemDefault ?? 0
+  }
 
   const stockByItemWeight = useMemo(() => {
     const available = new Map<string, number>()
@@ -203,18 +211,42 @@ export function SaleScreen() {
   }
 
   const onItemChange = (lineId: string, itemId: string) => {
-    const defaultPrice = latestSellingPriceByItemId.get(itemId) ?? 0
     const weightSuggestions = weightSuggestionsByItem.get(itemId) ?? []
     const defaultWeight = weightSuggestions[0]
+    const weightValue = defaultWeight?.value ?? ''
+    const weightUnit = defaultWeight?.unit ?? 'none'
+    const defaultPrice =
+      itemId && weightValue
+        ? getAutoSellingPrice(itemId, weightValue, weightUnit)
+        : 0
 
     updateLine(lineId, {
       itemId,
       sellingPrice: String(defaultPrice),
       autoLoadedPrice: String(defaultPrice),
       isPriceModified: false,
-      weightValue: defaultWeight?.value ?? '',
-      weightUnit: defaultWeight?.unit ?? 'none',
+      weightValue,
+      weightUnit,
     })
+  }
+
+  const onWeightChange = (lineId: string, value: string, unit: WeightUnit) => {
+    setLines((current) =>
+      current.map((line) => {
+        if (line.id !== lineId) return line
+        const autoPrice = line.itemId
+          ? getAutoSellingPrice(line.itemId, value, unit)
+          : 0
+        return {
+          ...line,
+          weightValue: value,
+          weightUnit: unit,
+          sellingPrice: String(autoPrice),
+          autoLoadedPrice: String(autoPrice),
+          isPriceModified: false,
+        }
+      }),
+    )
   }
 
   const onSellingPriceChange = (lineId: string, nextPrice: string) => {
@@ -532,10 +564,7 @@ export function SaleScreen() {
                           disabled={weightSuggestions.length === 0}
                           onChange={(event) => {
                             const [value, unit] = event.target.value.split('|')
-                            updateLine(line.id, {
-                              weightValue: value,
-                              weightUnit: unit as WeightUnit,
-                            })
+                            onWeightChange(line.id, value, unit as WeightUnit)
                           }}
                           value={selectedWeightKey}
                         >
