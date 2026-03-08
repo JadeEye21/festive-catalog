@@ -36,7 +36,7 @@ Set up Capacitor Android packaging for the existing web app, including native An
 - [x] Android platform added in repository
 - [x] Sync flow works (`npm run cap:sync:android`)
 - [x] App web build passes before sync
-- [ ] APK build/install validated on host Android Studio environment (client-side check pending)
+- [x] APK build/install validated on host (client-verified)
 
 ## Code Review Checklist
 
@@ -50,7 +50,7 @@ Set up Capacitor Android packaging for the existing web app, including native An
 - [x] Format check passes (failed once before ignore update)
 - [x] Build passes
 - [x] Capacitor sync passes
-- [ ] Android Studio Gradle sync + debug APK generation pending local host verification
+- [x] Android Studio Gradle sync + debug APK generation (client-verified)
 
 ## Command Failure Note
 
@@ -70,6 +70,19 @@ Set up Capacitor Android packaging for the existing web app, including native An
 5. Install APK on device/emulator and open app.
 6. Smoke check routes: Home, Stock, Prices, New Sale, Catalog.
 
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 4
+- Major requirement pivots/refinements: 1 (dependency version downgrade discovered by client via Gemini)
+- UI polish iterations: 0
+- UAT cycles: 1
+- Final UAT verdict: `passed`
+
+## Post-UAT Findings (queued separately)
+
+- Bug: Dashboard "Total Cost" only reflects COGS from invoices; unsold stock investment is invisible. Queued as refinement PBI.
+- Backlog: Show buying price hint as placeholder on Selling Prices screen.
+
 ## Merge Decision
 
-`PENDING UAT`
+`APPROVED FOR MERGE`

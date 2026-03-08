@@ -68,8 +68,34 @@ Enable Android packaging for the Festive Catalog app by adding Capacitor Android
 - Format check: pass (after ignore update)
 - Build: pass
 - Capacitor Android sync: pass
-- Android Studio Gradle sync + APK install smoke test: pending client local verification
+- Android Studio Gradle sync + APK install smoke test: pass (client-verified)
+
+## Additional Build Debugging Notes
+
+- Capacitor 8.2.0 scaffolded `variables.gradle` with bleeding-edge dependency versions (SDK 36, androidxCore 1.17.0, etc.) that didn't exist in Maven/Google repos.
+- Root cause of `Cannot query the value of this provider` error: Gradle couldn't resolve non-existent artifacts.
+- Fix: client downgraded `variables.gradle` to stable dependency versions (SDK 35, androidxCore 1.15.0, etc.) — discovered via Gemini.
+- Lesson persisted to Cursor rules and engineering workflow: always validate scaffolded dependency versions before troubleshooting toolchain.
 
 ## UAT Status
 
-`PENDING`
+`UAT PASSED`
+
+## User Testing Gate
+
+Mandatory UAT completed.
+
+Client verdict: `passed`
+
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 4
+- Major requirement pivots/refinements: 1 (dependency version downgrade)
+- UI polish iterations: 0
+- UAT cycle count: 1
+- Final UAT verdict: `passed`
+
+## Post-UAT Findings (queued separately)
+
+- Bug: Dashboard "Total Cost" only reflects COGS from invoices; unsold stock investment not visible. Queued as refinement PBI.
+- Backlog: Show buying price hint as placeholder on Selling Prices screen.

@@ -113,3 +113,10 @@ Detailed internal chain-of-thought is not recorded. Instead, each report include
 - For moving/highlighted UI elements that must stay aligned across screen sizes (for example: bottom-nav active pills, animated selectors, tab indicators), use percentage or fraction-based sizing and positioning.
 - Avoid hardcoded pixel offsets for cross-container alignment behavior.
 - Use pixel values for local fixed-scale concerns only (icon sizes, border widths, radius, spacing tokens where movement math is not involved).
+
+## Android / Gradle Build Debugging
+
+- **Validate scaffolded versions.** When Capacitor (or any tool) generates an Android project, check that every dependency version in `variables.gradle` and `build.gradle` actually exists in Maven/Google repos before troubleshooting toolchain issues.
+- **Diagnose with `--info` first.** On any Gradle build failure, run `./gradlew assembleDebug --info` immediately. Do not guess-and-retry with version swaps without reading the full resolution log.
+- **Two-strike escalation.** If the same error persists after 2 fix attempts, change diagnostic strategy entirely (read `--info` output, search issue trackers for the exact error, or ask the user to provide full logs).
+- **JDK requirement.** This project uses JDK 21 for Android builds. JDK 25 is incompatible with current Gradle/AGP toolchain.
