@@ -349,13 +349,13 @@ export function StockScreen() {
     }
 
     if (!packSizeValue.trim()) {
-      showToast('Weight is required.', 'warning')
+      showToast('Weight per packet is required.', 'warning')
       return
     }
 
     const parsedPackSizeValue = Number(packSizeValue)
     if (!Number.isFinite(parsedPackSizeValue) || parsedPackSizeValue <= 0) {
-      showToast('Weight must be greater than 0.', 'warning')
+      showToast('Weight per packet must be greater than 0.', 'warning')
       return
     }
 
@@ -508,7 +508,7 @@ export function StockScreen() {
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
-                Weight *
+                Weight per packet *
               </span>
               <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2">
                 <input
@@ -516,7 +516,7 @@ export function StockScreen() {
                   inputMode="decimal"
                   min={0}
                   onChange={(event) => setPackSizeValue(event.target.value)}
-                  placeholder="Weight value"
+                  placeholder="Weight per packet"
                   step="0.01"
                   type="number"
                   value={packSizeValue}
