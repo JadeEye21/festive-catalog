@@ -39,7 +39,7 @@ export function AppShell() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h1 className="text-2xl font-semibold text-foreground">
-                    Festive Catalog
+                    Ruchkar Udyog
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Inventory and Sales Tracker
