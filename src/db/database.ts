@@ -45,6 +45,30 @@ class FestiveCatalogDB extends Dexie {
       invoiceLines:
         'id, invoiceId, itemId, weightLabel, [invoiceId+itemId], [itemId+weightLabel]',
     })
+
+    this.version(4)
+      .stores({
+        items: 'id, name, category, createdAt, updatedAt',
+        stockEntries:
+          'id, itemId, dateAdded, packLabel, purchasePaymentMethod, supplierName',
+        sellingPrices: 'id, itemId, effectiveFrom, [itemId+effectiveFrom]',
+        invoices:
+          'id, invoiceNumber, date, paymentMethod, createdAt, specialRequest',
+        invoiceLines:
+          'id, invoiceId, itemId, weightLabel, [invoiceId+itemId], [itemId+weightLabel]',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('stockEntries')
+          .toCollection()
+          .modify((entry: StockEntry) => {
+            if (!Number.isFinite(entry.quantity)) return
+            const normalizedQty = Math.max(1, Math.round(entry.quantity))
+            if (normalizedQty !== entry.quantity) {
+              entry.quantity = normalizedQty
+            }
+          }),
+      )
   }
 }
 

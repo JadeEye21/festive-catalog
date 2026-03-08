@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import {
   EmptyState,
@@ -158,6 +158,7 @@ export function StockScreen() {
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<string[]>([])
   const [expandedWeightIds, setExpandedWeightIds] = useState<string[]>([])
   const [showInlineItemForm, setShowInlineItemForm] = useState(false)
+  const addStockFormRef = useRef<HTMLElement | null>(null)
   const [inlineItemForm, setInlineItemForm] = useState<InlineItemFormState>({
     name: '',
     category: '',
@@ -285,6 +286,20 @@ export function StockScreen() {
     )
   }
 
+  const openQuickAddForItem = (itemId: string, itemName: string) => {
+    setIsAddStockOpen(true)
+    setSelectedItemId(itemId)
+    setShowInlineItemForm(false)
+    showToast(`Adding stock for ${itemName}.`, 'success')
+
+    requestAnimationFrame(() => {
+      addStockFormRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    })
+  }
+
   const saveInlineItem = async () => {
     if (!inlineItemForm.name.trim()) {
       showToast('Item name is required.', 'warning')
@@ -326,6 +341,10 @@ export function StockScreen() {
 
     if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
       showToast('Quantity must be greater than 0.', 'warning')
+      return
+    }
+    if (!Number.isInteger(parsedQuantity)) {
+      showToast('Number of packs must be a whole number.', 'warning')
       return
     }
 
@@ -407,7 +426,10 @@ export function StockScreen() {
       </div>
 
       {isAddStockOpen ? (
-        <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
+        <section
+          className="space-y-4 rounded-xl border bg-card p-4 shadow-sm"
+          ref={addStockFormRef}
+        >
           <h2 className="text-lg font-semibold text-foreground">
             Add Stock Entry
           </h2>
@@ -561,7 +583,7 @@ export function StockScreen() {
                 min={0}
                 onChange={(event) => setQuantity(event.target.value)}
                 placeholder="e.g. 15"
-                step="0.01"
+                step="1"
                 type="number"
                 value={quantity}
               />
@@ -744,7 +766,22 @@ export function StockScreen() {
                       <div className="size-[88px] rounded-lg border bg-muted md:size-[120px]" />
                     )}
                   </div>
-                  <div className="col-start-1 row-start-2 md:col-start-3 md:row-start-1">
+                  <div
+                    className="col-start-1 row-start-2 cursor-pointer rounded-lg p-1 transition hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:col-start-3 md:row-start-1"
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest('button'))
+                        return
+                      openQuickAddForItem(item.id, item.name)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        openQuickAddForItem(item.id, item.name)
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                  >
                     {packSummary.length > 0 ? (
                       <div className="space-y-1">
                         {visiblePackSummary.map(({ packLabel, qty }) => (
@@ -769,7 +806,10 @@ export function StockScreen() {
                     {packSummary.length > 3 ? (
                       <Button
                         className="mt-2 px-0 text-sm"
-                        onClick={() => toggleWeightView(item.id)}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          toggleWeightView(item.id)
+                        }}
                         size="sm"
                         type="button"
                         variant="link"

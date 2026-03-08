@@ -27,6 +27,9 @@ export function useStock() {
     if (input.quantity <= 0) {
       throw new Error('Quantity must be greater than 0')
     }
+    if (!Number.isInteger(input.quantity)) {
+      throw new Error('Quantity must be a whole number')
+    }
 
     if (!input.packLabel.trim()) {
       throw new Error('Pack size/label is required')
