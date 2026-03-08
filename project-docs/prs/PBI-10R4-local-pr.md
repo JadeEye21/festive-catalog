@@ -36,6 +36,14 @@ Show only weights with positive available stock (`item + weight`) in the invoice
 - [x] Format check passes (failed once before auto-fix)
 - [x] Build passes
 
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 0
+- Major requirement pivots/refinements: 0
+- UI polish iterations: 0
+- UAT cycles: 1
+- Final UAT verdict: `passed`
+
 ## Merge Decision
 
-`PENDING UAT`
+`APPROVED FOR MERGE`
