@@ -69,6 +69,18 @@ class FestiveCatalogDB extends Dexie {
             }
           }),
       )
+
+    this.version(5).stores({
+      items: 'id, name, category, createdAt, updatedAt',
+      stockEntries:
+        'id, itemId, dateAdded, packLabel, purchasePaymentMethod, supplierName',
+      sellingPrices:
+        'id, itemId, packLabel, effectiveFrom, [itemId+effectiveFrom], [itemId+packLabel+effectiveFrom]',
+      invoices:
+        'id, invoiceNumber, date, paymentMethod, createdAt, specialRequest',
+      invoiceLines:
+        'id, invoiceId, itemId, weightLabel, [invoiceId+itemId], [itemId+weightLabel]',
+    })
   }
 }
 

@@ -48,12 +48,14 @@ export interface StockEntryInput {
 export interface SellingPrice {
   id: string
   itemId: string
+  packLabel?: string
   sellingPrice: number
   effectiveFrom: ISODateString
 }
 
 export interface SellingPriceInput {
   itemId: string
+  packLabel?: string
   sellingPrice: number
   effectiveFrom?: ISODateString
 }
