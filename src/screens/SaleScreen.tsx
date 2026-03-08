@@ -24,6 +24,8 @@ interface SaleLineDraft {
   weightValue: string
   weightUnit: WeightUnit
   sellingPrice: string
+  autoLoadedPrice: string
+  isPriceModified: boolean
 }
 
 const paymentOptions: PaymentMethod[] = ['UPI', 'CASH']
@@ -56,6 +58,8 @@ const createEmptyLine = (): SaleLineDraft => ({
   weightValue: '1',
   weightUnit: 'none',
   sellingPrice: '0',
+  autoLoadedPrice: '0',
+  isPriceModified: false,
 })
 
 export function SaleScreen() {
@@ -183,7 +187,9 @@ export function SaleScreen() {
   const removeLine = (lineId: string) => {
     setLines((current) =>
       current.length === 1
-        ? current
+        ? current.map((line) =>
+            line.id === lineId ? { ...createEmptyLine(), id: line.id } : line,
+          )
         : current.filter((line) => line.id !== lineId),
     )
   }
@@ -204,9 +210,26 @@ export function SaleScreen() {
     updateLine(lineId, {
       itemId,
       sellingPrice: String(defaultPrice),
+      autoLoadedPrice: String(defaultPrice),
+      isPriceModified: false,
       weightValue: defaultWeight?.value ?? '',
       weightUnit: defaultWeight?.unit ?? 'none',
     })
+  }
+
+  const onSellingPriceChange = (lineId: string, nextPrice: string) => {
+    setLines((current) =>
+      current.map((line) => {
+        if (line.id !== lineId) return line
+        const isPriceModified =
+          Number(nextPrice || 0) !== Number(line.autoLoadedPrice || 0)
+        return {
+          ...line,
+          sellingPrice: nextPrice,
+          isPriceModified,
+        }
+      }),
+    )
   }
 
   const validateDraft = () => {
@@ -323,6 +346,7 @@ export function SaleScreen() {
           weightLabel: toWeightLabel(line.weightValue, line.weightUnit),
           quantity: Number(line.quantity),
           unitPrice: Number(line.sellingPrice),
+          isPriceModified: line.isPriceModified,
         })),
       })
 
@@ -542,18 +566,23 @@ export function SaleScreen() {
                         <span className="text-xs font-medium text-muted-foreground">
                           Sell price *
                         </span>
-                        <input
-                          className="h-10 w-full rounded-lg border bg-card px-2 text-base"
-                          min={0}
-                          onChange={(event) =>
-                            updateLine(line.id, {
-                              sellingPrice: event.target.value,
-                            })
-                          }
-                          step="1"
-                          type="number"
-                          value={line.sellingPrice}
-                        />
+                        <div className="flex items-center gap-2">
+                          <input
+                            className="h-10 w-full rounded-lg border bg-card px-2 text-base"
+                            min={0}
+                            onChange={(event) =>
+                              onSellingPriceChange(line.id, event.target.value)
+                            }
+                            step="1"
+                            type="number"
+                            value={line.sellingPrice}
+                          />
+                          {line.isPriceModified ? (
+                            <span className="shrink-0 rounded-full border border-amber-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                              Modified
+                            </span>
+                          ) : null}
+                        </div>
                       </label>
 
                       <div className="flex items-end gap-2 pb-0.5">

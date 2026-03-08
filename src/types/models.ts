@@ -87,6 +87,7 @@ export interface InvoiceLine {
   weightLabel?: string
   quantity: number
   unitPrice: number
+  isPriceModified?: boolean
   subtotal: number
   unitBuyingCostAtSale?: number
   totalCostAtSale?: number
@@ -98,4 +99,5 @@ export interface InvoiceLineInput {
   weightLabel: string
   quantity: number
   unitPrice: number
+  isPriceModified?: boolean
 }
