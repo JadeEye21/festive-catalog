@@ -136,20 +136,27 @@ export function SaleScreen() {
       Array<{ value: string; unit: WeightUnit }>
     >()
 
-    for (const entry of stockEntries ?? []) {
-      const parsed = parseWeightSuggestion(entry.packLabel)
+    for (const [itemWeightKey, availableQty] of stockByItemWeight.entries()) {
+      if (availableQty <= 0) continue
+      const [itemId, weightKey] = itemWeightKey.split('::')
+      if (!itemId || !weightKey) continue
+      const [value, unit] = weightKey.split('|')
+      if (!value || !unit) continue
+
+      const parsed = parseWeightSuggestion(
+        unit === 'none' ? value : `${value}${unit}`,
+      )
       if (!parsed) continue
 
-      const current = suggestions.get(entry.itemId) ?? []
+      const current = suggestions.get(itemId) ?? []
       const key = `${parsed.value}-${parsed.unit}`
-
       if (
         !current.some(
           (candidate) => `${candidate.value}-${candidate.unit}` === key,
         )
       ) {
         current.push(parsed)
-        suggestions.set(entry.itemId, current)
+        suggestions.set(itemId, current)
       }
     }
 
@@ -159,7 +166,7 @@ export function SaleScreen() {
     }
 
     return suggestions
-  }, [stockEntries])
+  }, [stockByItemWeight])
 
   const lineTotal = (line: SaleLineDraft) => {
     const qty = Number(line.quantity)
@@ -569,7 +576,7 @@ export function SaleScreen() {
                           value={selectedWeightKey}
                         >
                           {weightSuggestions.length === 0 ? (
-                            <option value="">No saved weights</option>
+                            <option value="">No stock available</option>
                           ) : (
                             weightSuggestions.map((suggestion) => (
                               <option
@@ -629,6 +636,11 @@ export function SaleScreen() {
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    {line.itemId && weightSuggestions.length === 0 ? (
+                      <p className="w-full text-amber-700 dark:text-amber-400">
+                        No stock available for this item.
+                      </p>
+                    ) : null}
                     <p className="text-muted-foreground">
                       Available stock ({selectedWeightLabel}):{' '}
                       <span className="font-semibold">{availableQty}</span>
