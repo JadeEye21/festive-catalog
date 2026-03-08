@@ -262,6 +262,7 @@ export function useInvoices() {
             weightLabel: line.weightLabel,
             quantity: line.quantity,
             unitPrice: line.unitPrice,
+            isPriceModified: line.isPriceModified ?? false,
             subtotal,
             unitBuyingCostAtSale,
             totalCostAtSale: unitBuyingCostAtSale * line.quantity,
