@@ -37,4 +37,18 @@ Enable soft deletion so sync can push delete operations to Google Sheets with th
 
 ## UAT Status
 
-`PENDING`
+`UAT PASSED`
+
+## User Testing Gate
+
+Client verified: 5 items in DB, 1 soft-deleted (`_deleted: true`), 4 visible in UI.
+
+Client verdict: `passed`
+
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 0
+- Major requirement pivots/refinements: 0
+- UI polish iterations: 0
+- UAT cycle count: 1
+- Final UAT verdict: `passed`
