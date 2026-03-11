@@ -1,10 +1,8 @@
+import { loadDriveFolderId } from '@/services/googleAuth'
 import { ensureCredentials, getAccessToken } from '@/services/googleToken'
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3'
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3'
-const FOLDER_NAME = 'Ruchkar Udyog Photos'
-
-let cachedFolderId: string | null = null
 
 async function authFetch(
   url: string,
@@ -36,50 +34,14 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function ensureFolder(): Promise<string> {
-  if (cachedFolderId) return cachedFolderId
-
-  const query = encodeURIComponent(
-    `name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-  )
-  const searchUrl = `${DRIVE_API}/files?q=${query}&fields=files(id,name)&spaces=drive`
-  const searchResponse = await authFetch(searchUrl)
-
-  if (!searchResponse.ok) {
-    const body = await searchResponse.text()
+function ensureFolderId(): string {
+  const folderId = loadDriveFolderId()
+  if (!folderId) {
     throw new Error(
-      `Drive folder search failed (${searchResponse.status}): ${body}`,
+      'Google Drive folder not configured. Create a folder in your Drive, share it with the service account, and enter its URL/ID in Settings.',
     )
   }
-
-  const searchData = (await searchResponse.json()) as {
-    files?: Array<{ id: string }>
-  }
-
-  if (searchData.files && searchData.files.length > 0) {
-    cachedFolderId = searchData.files[0].id
-    return cachedFolderId
-  }
-
-  const createResponse = await authFetch(`${DRIVE_API}/files`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: FOLDER_NAME,
-      mimeType: 'application/vnd.google-apps.folder',
-    }),
-  })
-
-  if (!createResponse.ok) {
-    const body = await createResponse.text()
-    throw new Error(
-      `Drive folder creation failed (${createResponse.status}): ${body}`,
-    )
-  }
-
-  const created = (await createResponse.json()) as { id: string }
-  cachedFolderId = created.id
-  return cachedFolderId
+  return folderId
 }
 
 function base64ToBlob(dataUrl: string): { blob: Blob; mimeType: string } {
@@ -108,7 +70,7 @@ export async function uploadPhoto(
   itemId: string,
   photoDataUrl: string,
 ): Promise<string> {
-  const folderId = await ensureFolder()
+  const folderId = ensureFolderId()
   const { mimeType } = base64ToBlob(photoDataUrl)
   const fileName = `${itemId}${extensionFromMime(mimeType)}`
 
@@ -194,8 +156,4 @@ function extractFileId(url: string): string | null {
   if (pathMatch) return pathMatch[1]
 
   return null
-}
-
-export function invalidateFolderCache(): void {
-  cachedFolderId = null
 }

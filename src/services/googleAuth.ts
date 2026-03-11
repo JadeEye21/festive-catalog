@@ -1,5 +1,6 @@
 const CREDENTIALS_KEY = 'google-service-account-credentials'
 const SPREADSHEET_ID_KEY = 'google-spreadsheet-id'
+const DRIVE_FOLDER_ID_KEY = 'google-drive-folder-id'
 
 export interface ServiceAccountCredentials {
   type: string
@@ -54,16 +55,31 @@ export function clearSpreadsheetId(): void {
   localStorage.removeItem(SPREADSHEET_ID_KEY)
 }
 
+export function saveDriveFolderId(id: string): void {
+  localStorage.setItem(DRIVE_FOLDER_ID_KEY, id.trim())
+}
+
+export function loadDriveFolderId(): string | null {
+  return localStorage.getItem(DRIVE_FOLDER_ID_KEY) || null
+}
+
+export function clearDriveFolderId(): void {
+  localStorage.removeItem(DRIVE_FOLDER_ID_KEY)
+}
+
 export function getSyncConfig(): {
   credentials: ServiceAccountCredentials | null
   spreadsheetId: string | null
+  driveFolderId: string | null
   isConfigured: boolean
 } {
   const credentials = loadCredentials()
   const spreadsheetId = loadSpreadsheetId()
+  const driveFolderId = loadDriveFolderId()
   return {
     credentials,
     spreadsheetId,
+    driveFolderId,
     isConfigured: credentials !== null && !!spreadsheetId,
   }
 }

@@ -5,10 +5,13 @@ import { PageHeader, useToast } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import {
   clearCredentials,
+  clearDriveFolderId,
   clearSpreadsheetId,
   getSyncConfig,
+  loadDriveFolderId,
   loadSpreadsheetId,
   saveCredentials,
+  saveDriveFolderId,
   saveSpreadsheetId,
   type ServiceAccountCredentials,
 } from '@/services/googleAuth'
@@ -19,6 +22,9 @@ export function SettingsScreen() {
   const [config, setConfig] = useState(getSyncConfig)
   const [spreadsheetInput, setSpreadsheetInput] = useState(
     loadSpreadsheetId() ?? '',
+  )
+  const [driveFolderInput, setDriveFolderInput] = useState(
+    loadDriveFolderId() ?? '',
   )
 
   const refreshConfig = useCallback(() => setConfig(getSyncConfig()), [])
@@ -64,10 +70,26 @@ export function SettingsScreen() {
     showToast('Spreadsheet ID saved.', 'success')
   }
 
+  const handleSaveDriveFolderId = () => {
+    const trimmed = driveFolderInput.trim()
+    if (!trimmed) {
+      showToast('Please enter a Drive folder ID or URL.', 'warning')
+      return
+    }
+
+    const extracted = extractDriveFolderId(trimmed)
+    saveDriveFolderId(extracted)
+    setDriveFolderInput(extracted)
+    refreshConfig()
+    showToast('Drive folder ID saved.', 'success')
+  }
+
   const handleClearAll = () => {
     clearCredentials()
     clearSpreadsheetId()
+    clearDriveFolderId()
     setSpreadsheetInput('')
+    setDriveFolderInput('')
     refreshConfig()
     showToast('All sync config cleared.', 'success')
   }
@@ -194,6 +216,44 @@ export function SettingsScreen() {
         ) : null}
       </section>
 
+      <section className="space-y-3 rounded-xl border bg-card p-3 shadow-sm">
+        <h2 className="text-lg font-semibold text-foreground">
+          Google Drive folder (for photos)
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Create a folder in your Google Drive, share it with the service
+          account email as Editor, and paste the folder URL or ID here.
+        </p>
+
+        <div className="flex gap-2">
+          <input
+            className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base"
+            onChange={(event) => setDriveFolderInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                handleSaveDriveFolderId()
+              }
+            }}
+            placeholder="Drive folder ID or full URL"
+            type="text"
+            value={driveFolderInput}
+          />
+          <Button onClick={handleSaveDriveFolderId} size="sm" type="button">
+            Save
+          </Button>
+        </div>
+
+        {config.driveFolderId ? (
+          <p className="text-xs text-muted-foreground">
+            Saved ID:{' '}
+            <span className="font-mono text-foreground">
+              {config.driveFolderId}
+            </span>
+          </p>
+        ) : null}
+      </section>
+
       <section className="rounded-xl border border-dashed border-red-400 bg-red-50 p-3 shadow-sm dark:bg-red-950/20">
         <h2 className="text-lg font-semibold text-red-700 dark:text-red-400">
           Danger zone
@@ -218,5 +278,10 @@ export function SettingsScreen() {
 
 function extractSpreadsheetId(input: string): string {
   const urlMatch = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/)
+  return urlMatch ? urlMatch[1] : input.trim()
+}
+
+function extractDriveFolderId(input: string): string {
+  const urlMatch = input.match(/\/folders\/([a-zA-Z0-9_-]+)/)
   return urlMatch ? urlMatch[1] : input.trim()
 }
