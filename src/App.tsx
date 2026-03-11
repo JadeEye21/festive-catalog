@@ -7,6 +7,7 @@ import { HomeScreen } from '@/screens/HomeScreen'
 import { NotFoundScreen } from '@/screens/NotFoundScreen'
 import { PricesScreen } from '@/screens/PricesScreen'
 import { SaleScreen } from '@/screens/SaleScreen'
+import { SettingsScreen } from '@/screens/SettingsScreen'
 import { StockScreen } from '@/screens/StockScreen'
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
           <Route element={<PricesScreen />} path="prices" />
           <Route element={<SaleScreen />} path="sale" />
           <Route element={<CatalogScreen />} path="catalog" />
+          <Route element={<SettingsScreen />} path="settings" />
         </Route>
         <Route element={<Navigate replace to="/" />} path="/home" />
         <Route element={<NotFoundScreen />} path="*" />

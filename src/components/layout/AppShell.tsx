@@ -1,6 +1,6 @@
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Settings, Sun } from 'lucide-react'
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 
 import { BottomNav } from '@/components/layout/BottomNav'
 import { SidebarNav } from '@/components/layout/SidebarNav'
@@ -45,15 +45,24 @@ export function AppShell() {
                     Inventory and Sales Tracker
                   </p>
                 </div>
-                <button
-                  className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border bg-card text-foreground transition-colors hover:bg-muted"
-                  onClick={toggleTheme}
-                  title="Toggle dark mode"
-                  type="button"
-                >
-                  <Sun className="size-5 rotate-0 scale-100 transition-transform dark:rotate-90 dark:scale-0" />
-                  <Moon className="absolute size-5 rotate-90 scale-0 transition-transform dark:rotate-0 dark:scale-100" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link
+                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border bg-card text-foreground transition-colors hover:bg-muted"
+                    title="Settings"
+                    to="/settings"
+                  >
+                    <Settings className="size-5" />
+                  </Link>
+                  <button
+                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border bg-card text-foreground transition-colors hover:bg-muted"
+                    onClick={toggleTheme}
+                    title="Toggle dark mode"
+                    type="button"
+                  >
+                    <Sun className="size-5 rotate-0 scale-100 transition-transform dark:rotate-90 dark:scale-0" />
+                    <Moon className="absolute size-5 rotate-90 scale-0 transition-transform dark:rotate-0 dark:scale-100" />
+                  </button>
+                </div>
               </div>
             </header>
             <Outlet />
