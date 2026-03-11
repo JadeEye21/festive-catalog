@@ -27,7 +27,10 @@ function priceKey(itemId: string, packLabel?: string) {
 }
 
 export function useSellingPrices() {
-  const sellingPrices = useLiveQuery(() => db.sellingPrices.toArray(), [])
+  const sellingPrices = useLiveQuery(async () => {
+    const all = await db.sellingPrices.toArray()
+    return all.filter((price) => !price._deleted)
+  }, [])
 
   const setSellingPrice = async (
     input: SellingPriceInput,

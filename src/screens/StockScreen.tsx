@@ -138,7 +138,10 @@ function parsePackLabelToFormValue(
 export function StockScreen() {
   const { items, isLoading: isItemsLoading, addItem } = useItems()
   const { stockEntries, isLoading: isStockLoading, addStockEntry } = useStock()
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const invoiceLines = useLiveQuery(
+    () => db.invoiceLines.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
   const { showToast } = useToast()
 
   const [query, setQuery] = useState('')

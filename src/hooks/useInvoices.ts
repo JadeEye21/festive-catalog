@@ -180,11 +180,18 @@ export function useInvoices() {
     async () =>
       db.invoices
         .toArray()
-        .then((rows) => rows.sort((a, b) => b.date.localeCompare(a.date))),
+        .then((rows) =>
+          rows
+            .filter((inv) => !inv._deleted)
+            .sort((a, b) => b.date.localeCompare(a.date)),
+        ),
     [],
   )
 
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const invoiceLines = useLiveQuery(async () => {
+    const all = await db.invoiceLines.toArray()
+    return all.filter((line) => !line._deleted)
+  }, [])
 
   const getInvoiceById = async (
     invoiceId: string,

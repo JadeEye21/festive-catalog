@@ -236,10 +236,22 @@ export function HomeScreen() {
   const [isSeeding, setIsSeeding] = useState(false)
   const { showToast } = useToast()
 
-  const items = useLiveQuery(() => db.items.toArray(), [])
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
-  const invoices = useLiveQuery(() => db.invoices.toArray(), [])
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const items = useLiveQuery(
+    () => db.items.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
+  const stockEntries = useLiveQuery(
+    () => db.stockEntries.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
+  const invoices = useLiveQuery(
+    () => db.invoices.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
+  const invoiceLines = useLiveQuery(
+    () => db.invoiceLines.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
 
   const isLoading =
     items === undefined ||

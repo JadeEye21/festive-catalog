@@ -13,7 +13,7 @@ const sortByName = (items: Item[]) =>
 export function useItems() {
   const items = useLiveQuery(async () => {
     const allItems = await db.items.toArray()
-    return sortByName(allItems)
+    return sortByName(allItems.filter((item) => !item._deleted))
   }, [])
 
   const addItem = async (input: ItemInput): Promise<Item> => {
@@ -70,7 +70,10 @@ export function useItems() {
   }
 
   const deleteItem = async (id: string): Promise<void> => {
-    await db.items.delete(id)
+    await db.items.update(id, {
+      _deleted: true,
+      deletedAt: new Date().toISOString(),
+    })
     await logSyncChange('items', id, 'delete')
   }
 

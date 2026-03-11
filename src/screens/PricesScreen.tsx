@@ -41,7 +41,10 @@ export function PricesScreen() {
     isLoading: isPricesLoading,
     setSellingPrice,
   } = useSellingPrices()
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
+  const stockEntries = useLiveQuery(
+    () => db.stockEntries.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
   const { showToast } = useToast()
 
   const [draftPrices, setDraftPrices] = useState<Record<string, string>>({})
