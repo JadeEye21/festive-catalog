@@ -35,6 +35,20 @@ Build a browser-compatible Google Drive API client for uploading item photos and
 - `project-docs/prs/PBI-P2-02B-local-pr.md`
 - `project-docs/pbi-reports/PBI-P2-02B.md`
 
+## Scope Change
+
+Drive photo sync cancelled. Service accounts on personal Google accounts have no storage quota — even uploading to a shared folder fails because the file is owned by the service account. Photos remain local-only in IndexedDB (sufficient for single-device use).
+
+Retained deliverable: shared auth refactor (`googleToken.ts`), which is used by the Sheets client.
+
 ## UAT Status
 
-`PENDING`
+`UAT PASSED (scope reduced)`
+
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 2
+- Major requirement pivots/refinements: 1 (Drive photo sync dropped)
+- UI polish iterations: 0
+- UAT cycle count: 1
+- Final UAT verdict: `passed`

@@ -2,43 +2,29 @@
 
 ## Title
 
-`feat(pbi-p2-02b): add Drive API client for photo upload/download`
+`refactor(pbi-p2-02b): extract shared auth into googleToken.ts, drop Drive photo sync`
 
 ## Scope
 
-Browser-compatible Google Drive API client for uploading item photos to a dedicated folder and retrieving shareable links. Refactored shared auth into `googleToken.ts`.
+Extract shared JWT auth into reusable module. Drive photo sync cancelled — service accounts have no storage quota on personal Google accounts, and photos are local-only (single device).
 
 ## Changes
 
 - Created `src/services/googleToken.ts`:
   - Extracted shared JWT signing + token caching from `sheetsClient.ts`
-  - Combined scopes: `spreadsheets` + `drive.file`
   - `getAccessToken()`, `invalidateTokenCache()`, `ensureCredentials()`
 - Refactored `src/services/sheetsClient.ts`:
   - Now imports auth from `googleToken.ts` instead of inline implementation
-- Created `src/services/driveClient.ts`:
-  - `uploadPhoto(itemId, photoDataUrl)` — uploads base64 image to Drive folder, returns shareable URL
-  - `downloadPhoto(driveUrl)` — downloads photo from Drive URL, returns base64 data URL
-  - `ensureFolder()` — auto-creates `Ruchkar Udyog Photos` folder on first upload
-  - `setFilePublic()` — sets uploaded file to "anyone with link can view"
-  - `invalidateFolderCache()` — clears cached folder ID
-  - Rate limit retry with exponential backoff
-- Added `photoDriveUrl?: string` to `Item` model
+- Drive client removed (service account storage quota limitation)
+- `photoDriveUrl` removed from Item model
+- Drive folder config removed from Settings screen
 
 ## Acceptance Criteria Check
 
-- [x] Can upload base64 image to Drive and get shareable URL
-- [x] Can download photo by Drive URL
-- [x] Drive folder auto-created if missing
-- [x] photoDriveUrl field added to Item type
-- [x] Reuses token cache with combined scopes
-
-## Code Review Checklist
-
-- [x] Shared auth extracted to avoid duplication
-- [x] Multipart upload follows Drive API v3 spec
-- [x] File permissions set to public read
-- [x] No credentials exposed in uploads
+- [x] Shared auth module works for Sheets client
+- [x] Sheets API `getSheetNames()` still works after refactor
+- [x] No Drive-related code or config remains
+- [x] Settings screen clean (no orphan Drive folder input)
 
 ## QA Checklist
 
@@ -46,6 +32,14 @@ Browser-compatible Google Drive API client for uploading item photos to a dedica
 - [x] Format check passes
 - [x] Build passes
 
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 2 (Drive quota error -> shared folder attempt -> cancelled)
+- Major requirement pivots/refinements: 1 (Drive photo sync dropped entirely)
+- UI polish iterations: 0
+- UAT cycles: 1
+- Final UAT verdict: `passed` (scope reduced to auth refactor only)
+
 ## Merge Decision
 
-`PENDING UAT`
+`APPROVED FOR MERGE`

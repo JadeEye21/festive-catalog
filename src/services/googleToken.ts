@@ -6,10 +6,7 @@ import {
 } from '@/services/googleAuth'
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
-const SCOPES = [
-  'https://www.googleapis.com/auth/spreadsheets',
-  'https://www.googleapis.com/auth/drive.file',
-].join(' ')
+const SCOPES = 'https://www.googleapis.com/auth/spreadsheets'
 const TOKEN_LIFETIME_SEC = 3600
 
 let cachedToken: { token: string; expiresAt: number } | null = null
