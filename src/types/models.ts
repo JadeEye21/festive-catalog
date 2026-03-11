@@ -10,6 +10,7 @@ export interface Item {
   category?: string
   unit: string
   photoDataUrl?: string
+  photoDriveUrl?: string
   createdAt: ISODateString
   updatedAt: ISODateString
 }
