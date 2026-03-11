@@ -3,7 +3,12 @@ export type ISODateString = string
 export type PaymentMethod = 'UPI' | 'CASH' | 'MIXED'
 export type PurchasePaymentMethod = 'UPI' | 'CASH'
 
-export interface Item {
+export interface SoftDeletable {
+  _deleted?: boolean
+  deletedAt?: ISODateString
+}
+
+export interface Item extends SoftDeletable {
   id: string
   name: string
   aliases: string[]
@@ -22,7 +27,7 @@ export interface ItemInput {
   photoDataUrl?: string
 }
 
-export interface StockEntry {
+export interface StockEntry extends SoftDeletable {
   id: string
   itemId: string
   buyingRate: number
@@ -45,7 +50,7 @@ export interface StockEntryInput {
   notes?: string
 }
 
-export interface SellingPrice {
+export interface SellingPrice extends SoftDeletable {
   id: string
   itemId: string
   packLabel?: string
@@ -60,7 +65,7 @@ export interface SellingPriceInput {
   effectiveFrom?: ISODateString
 }
 
-export interface Invoice {
+export interface Invoice extends SoftDeletable {
   id: string
   invoiceNumber: string
   customerName: string
@@ -82,7 +87,7 @@ export interface InvoiceInput {
 
 export type CostMethod = 'WEIGHTED_AVG'
 
-export interface InvoiceLine {
+export interface InvoiceLine extends SoftDeletable {
   id: string
   invoiceId: string
   itemId: string

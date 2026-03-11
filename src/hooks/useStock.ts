@@ -18,7 +18,10 @@ function sumByItemId<T extends { itemId: string; quantity: number }>(
 }
 
 export function useStock() {
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
+  const stockEntries = useLiveQuery(async () => {
+    const all = await db.stockEntries.toArray()
+    return all.filter((entry) => !entry._deleted)
+  }, [])
 
   const addStockEntry = async (input: StockEntryInput): Promise<StockEntry> => {
     if (input.buyingRate <= 0) {

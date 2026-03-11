@@ -71,8 +71,14 @@ export function SaleScreen() {
     isLoading: isPricesLoading,
   } = useSellingPrices()
   const { createInvoice } = useInvoices()
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const stockEntries = useLiveQuery(
+    () => db.stockEntries.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
+  const invoiceLines = useLiveQuery(
+    () => db.invoiceLines.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
   const { showToast } = useToast()
 
   const [customerName, setCustomerName] = useState('')
