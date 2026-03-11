@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { logSyncChange } from '@/db/syncQueue'
 import { generateSearchAliases } from '@/lib/searchAliases'
 import type { Item, ItemInput } from '@/types/models'
 
@@ -33,6 +34,7 @@ export function useItems() {
     }
 
     await db.items.add(item)
+    await logSyncChange('items', item.id, 'create')
     return item
   }
 
@@ -64,10 +66,12 @@ export function useItems() {
       photoDataUrl: nextPhotoDataUrl,
       updatedAt: new Date().toISOString(),
     })
+    await logSyncChange('items', id, 'update')
   }
 
   const deleteItem = async (id: string): Promise<void> => {
     await db.items.delete(id)
+    await logSyncChange('items', id, 'delete')
   }
 
   const getItemById = async (id: string): Promise<Item | undefined> =>

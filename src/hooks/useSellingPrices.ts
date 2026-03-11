@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { logSyncChange, logSyncChanges } from '@/db/syncQueue'
 import type { SellingPrice, SellingPriceInput } from '@/types/models'
 
 function normalizePackLabel(rawPackLabel?: string): string | undefined {
@@ -44,6 +45,7 @@ export function useSellingPrices() {
     }
 
     await db.sellingPrices.add(sellingPrice)
+    await logSyncChange('sellingPrices', sellingPrice.id, 'create')
     return sellingPrice
   }
 
@@ -70,6 +72,13 @@ export function useSellingPrices() {
     })
 
     await db.sellingPrices.bulkAdd(records)
+    await logSyncChanges(
+      records.map((r) => ({
+        tableName: 'sellingPrices' as const,
+        recordId: r.id,
+        operation: 'create' as const,
+      })),
+    )
     return records
   }
 

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { logSyncChanges } from '@/db/syncQueue'
 import { generateNextInvoiceNumber } from '@/lib/invoice'
 import type {
   Invoice,
@@ -273,8 +274,14 @@ export function useInvoices() {
         await db.invoices.add(invoice)
         await db.invoiceLines.bulkAdd(lines)
 
-        // Stock deduction is represented implicitly through invoice lines.
-        // Current stock is calculated as total added stock minus sold invoice quantities.
+        await logSyncChanges([
+          { tableName: 'invoices', recordId: invoice.id, operation: 'create' },
+          ...lines.map((line) => ({
+            tableName: 'invoiceLines' as const,
+            recordId: line.id,
+            operation: 'create' as const,
+          })),
+        ])
         return { invoice, lines }
       },
     )
