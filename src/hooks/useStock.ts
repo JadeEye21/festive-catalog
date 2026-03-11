@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { logSyncChange } from '@/db/syncQueue'
 import type { StockEntry, StockEntryInput } from '@/types/models'
 
 function sumByItemId<T extends { itemId: string; quantity: number }>(
@@ -52,6 +53,7 @@ export function useStock() {
     }
 
     await db.stockEntries.add(stockEntry)
+    await logSyncChange('stockEntries', stockEntry.id, 'create')
     return stockEntry
   }
 
