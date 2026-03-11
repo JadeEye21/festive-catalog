@@ -31,4 +31,18 @@ Build the push sync engine that reads pending sync queue entries, fetches full r
 
 ## UAT Status
 
-`PENDING`
+`UAT PASSED`
+
+## User Testing Gate
+
+Client verified: 5 processed, 3 synced to Google Sheets (Items tab with headers + data rows), 2 expected failures (pre-soft-delete hard-deleted records). Soft-deleted item correctly shows `_deleted: true` in Sheets.
+
+Client verdict: `passed`
+
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 2 (window globals for APK, CapacitorHttp for CORS)
+- Major requirement pivots/refinements: 0
+- UI polish iterations: 0
+- UAT cycle count: 1
+- Final UAT verdict: `passed`
