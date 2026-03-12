@@ -366,6 +366,8 @@ export function PricesScreen() {
                       <img
                         alt={`${card.itemName} item`}
                         className="size-[56px] rounded-lg border object-cover"
+                        decoding="async"
+                        loading="lazy"
                         src={card.photoDataUrl}
                       />
                     ) : (

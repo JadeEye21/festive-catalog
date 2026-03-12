@@ -800,6 +800,8 @@ export function StockScreen() {
                       <img
                         alt={`${item.name} item`}
                         className="size-[88px] rounded-lg border object-cover md:size-[120px]"
+                        decoding="async"
+                        loading="lazy"
                         src={item.photoDataUrl}
                       />
                     ) : (
