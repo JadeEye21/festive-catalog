@@ -118,24 +118,37 @@ export async function clearRange(
   }
 }
 
-export async function getSheetNames(): Promise<string[]> {
+export interface SheetInfo {
+  title: string
+  sheetId: number
+}
+
+export async function getSheets(): Promise<SheetInfo[]> {
   const { spreadsheetId } = ensureCredentials()
-  const url = `${SHEETS_BASE}/${spreadsheetId}?fields=sheets.properties.title`
+  const url = `${SHEETS_BASE}/${spreadsheetId}?fields=sheets.properties(title,sheetId)`
 
   const response = await authFetch(url)
 
   if (!response.ok) {
     const body = await response.text()
-    throw new Error(`getSheetNames failed (${response.status}): ${body}`)
+    throw new Error(`getSheets failed (${response.status}): ${body}`)
   }
 
   const data = (await response.json()) as {
-    sheets?: Array<{ properties?: { title?: string } }>
+    sheets?: Array<{ properties?: { title?: string; sheetId?: number } }>
   }
 
   return (data.sheets ?? [])
-    .map((s) => s.properties?.title ?? '')
-    .filter(Boolean)
+    .filter((s) => s.properties?.title)
+    .map((s) => ({
+      title: s.properties!.title!,
+      sheetId: s.properties!.sheetId ?? 0,
+    }))
+}
+
+export async function getSheetNames(): Promise<string[]> {
+  const sheets = await getSheets()
+  return sheets.map((s) => s.title)
 }
 
 export async function createSheet(sheetName: string): Promise<void> {
@@ -160,6 +173,71 @@ export async function createSheet(sheetName: string): Promise<void> {
     if (body.includes('already exists')) return
     throw new Error(`createSheet failed (${response.status}): ${body}`)
   }
+}
+
+export async function protectHeaderRows(
+  sheetIds: Array<{ sheetId: number; title: string }>,
+): Promise<void> {
+  if (sheetIds.length === 0) return
+
+  const { spreadsheetId } = ensureCredentials()
+  const url = `${SHEETS_BASE}/${spreadsheetId}:batchUpdate`
+
+  const requests = sheetIds.map(({ sheetId }) => ({
+    addProtectedRange: {
+      protectedRange: {
+        range: {
+          sheetId,
+          startRowIndex: 0,
+          endRowIndex: 1,
+        },
+        description: `Do not edit headers — managed by Ruchkar Udyog app`,
+        warningOnly: true,
+      },
+    },
+  }))
+
+  const response = await authFetch(url, {
+    method: 'POST',
+    body: JSON.stringify({ requests }),
+  })
+
+  if (!response.ok) {
+    const body = await response.text()
+    if (body.includes('already exists')) return
+    throw new Error(`protectHeaderRows failed (${response.status}): ${body}`)
+  }
+}
+
+export async function getProtectedRanges(
+  sheetId: number,
+): Promise<Array<{ startRowIndex: number; endRowIndex: number }>> {
+  const { spreadsheetId } = ensureCredentials()
+  const url = `${SHEETS_BASE}/${spreadsheetId}?fields=sheets(properties.sheetId,protectedRanges)`
+
+  const response = await authFetch(url)
+  if (!response.ok) return []
+
+  const data = (await response.json()) as {
+    sheets?: Array<{
+      properties?: { sheetId?: number }
+      protectedRanges?: Array<{
+        range?: { startRowIndex?: number; endRowIndex?: number }
+      }>
+    }>
+  }
+
+  const sheet = (data.sheets ?? []).find(
+    (s) => s.properties?.sheetId === sheetId,
+  )
+  if (!sheet?.protectedRanges) return []
+
+  return sheet.protectedRanges
+    .filter((pr) => pr.range)
+    .map((pr) => ({
+      startRowIndex: pr.range!.startRowIndex ?? 0,
+      endRowIndex: pr.range!.endRowIndex ?? 0,
+    }))
 }
 
 export { invalidateTokenCache } from '@/services/googleToken'
