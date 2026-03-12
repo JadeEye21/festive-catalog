@@ -94,17 +94,23 @@ const SUMMARY_ROWS: string[][] = [
   ['Total stock entries', '=COUNTA(StockEntries!A:A)-1'],
   [
     'Stock investment',
-    '=SUMPRODUCT(VALUE(StockEntries!C2:C)*VALUE(StockEntries!D2:D))',
+    '=SUMPRODUCT(IFERROR(VALUE(StockEntries!C2:C),0)*IFERROR(VALUE(StockEntries!D2:D),0))',
   ],
   ['Total invoices', '=COUNTA(Invoices!A:A)-1'],
-  ['Total revenue', '=SUMPRODUCT(VALUE(Invoices!H2:H))'],
-  ['Total cost (COGS)', '=SUMPRODUCT(VALUE(InvoiceLines!J2:J))'],
+  ['Total revenue', '=SUMPRODUCT(IFERROR(VALUE(Invoices!H2:H),0))'],
+  ['Total cost (COGS)', '=SUMPRODUCT(IFERROR(VALUE(InvoiceLines!J2:J),0))'],
   [
     'Gross profit',
-    '=SUMPRODUCT(VALUE(Invoices!H2:H))-SUMPRODUCT(VALUE(InvoiceLines!J2:J))',
+    '=SUMPRODUCT(IFERROR(VALUE(Invoices!H2:H),0))-SUMPRODUCT(IFERROR(VALUE(InvoiceLines!J2:J),0))',
   ],
-  ['UPI revenue', '=SUMPRODUCT((Invoices!G2:G="UPI")*VALUE(Invoices!H2:H))'],
-  ['Cash revenue', '=SUMPRODUCT((Invoices!G2:G="CASH")*VALUE(Invoices!H2:H))'],
+  [
+    'UPI revenue',
+    '=SUMPRODUCT((Invoices!G2:G="UPI")*IFERROR(VALUE(Invoices!H2:H),0))',
+  ],
+  [
+    'Cash revenue',
+    '=SUMPRODUCT((Invoices!G2:G="CASH")*IFERROR(VALUE(Invoices!H2:H),0))',
+  ],
   ['Selling prices set', '=COUNTA(SellingPrices!A:A)-1'],
   ['Invoice lines total', '=COUNTA(InvoiceLines!A:A)-1'],
 ]
