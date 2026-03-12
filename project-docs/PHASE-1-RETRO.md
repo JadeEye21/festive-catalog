@@ -185,6 +185,19 @@ The most token-expensive activities were:
 2. **Regression test debugging** (13 rounds) — ~250-300K tokens
 3. **PBI-11 Android toolchain** (4 rounds with verbose Gradle output) — ~100-150K tokens
 
+### Cost Estimate (USD)
+
+Token totals above are _per-turn visible tokens_ (code + messages). Actual billed tokens are higher because each turn also includes system prompts (~5K), cursor rules (~3K), open file context (~2K), and tool call overhead. Realistic multiplier: **4–6x visible tokens**.
+
+| Scenario             | Billed Input | Billed Output | Input Rate | Output Rate | Cost       |
+| -------------------- | ------------ | ------------- | ---------- | ----------- | ---------- |
+| **Auto model**       | ~8–10M       | ~2–3M         | $1.25 / 1M | $6.00 / 1M  | **$22–30** |
+| **Premium (Sonnet)** | ~8–10M       | ~2–3M         | $3.00 / 1M | $15.00 / 1M | **$54–75** |
+
+**Bottom line: This entire app — 9,800 lines of production code, 11 screens, Google Sheets sync, Android APK, 44 E2E tests — cost between $20 and $75 in AI tooling.** That's 1–2 months of a Cursor Pro subscription ($20/month), versus $5,000–$15,000 for a freelance developer building the same scope over 4–8 weeks.
+
+Even at the premium model rate, the AI cost is **~0.5–1.5% of equivalent human developer cost.**
+
 ---
 
 ## What Went Well
