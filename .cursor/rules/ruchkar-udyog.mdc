@@ -1,0 +1,34 @@
+---
+description: Ruchkar Udyog project context — offline-first inventory and invoicing app
+alwaysApply: true
+---
+
+# Project Context — Ruchkar Udyog
+
+App name: **Ruchkar Udyog**. Offline-first inventory, sales, and invoicing app for a small festive-season business.
+
+## Quick Ref
+
+- **Stack**: React 18 + TS + Vite + Tailwind v4 + shadcn/ui + Dexie.js + Fuse.js + Capacitor (Android)
+- **DB**: IndexedDB (Dexie v5, 5 schema versions). Tables: `items`, `stockEntries`, `sellingPrices`, `invoices`, `invoiceLines`
+- **Screens**: Home Dashboard, Stock, Prices, New Sale, Catalog, Invoices, Invoice Detail, Split Stock, Settings
+- **Branches**: `main` (stable), `develop` (integration), `feature/*` per PBI
+- **Primary user**: Senior, non-tech-savvy, uses Hinglish. Large fonts, large tap targets, color-coded actions.
+- **Full plan**: `.cursor/plans/festive_catalog_app_0bde5508.plan.md`
+
+## Platform-Specific Rules
+
+- **Android**: JDK 21, AGP 8.13.0, Gradle 8.14.3, compileSdk 35
+- Validate scaffolded dependency versions exist before debugging toolchain.
+- Run `./gradlew assembleDebug --info` on any failure. No guess-and-retry.
+- JDK 21 required. JDK 25 incompatible.
+
+## Project-Specific Conventions
+
+- Soft delete pattern: `_deleted: boolean`, `deletedAt: ISODateString` across all models.
+- All data hooks filter `_deleted` items from queries via `useLiveQuery`.
+- Item names support Hinglish search via Fuse.js.
+- Pack-wise stock tracking: items can have multiple denominations (500gm, 250gm, 1kg).
+- Monetary values stored as numbers (rupees), displayed with `toLocaleString('en-IN')`.
+- E2E test data uses `E2E` prefix (e.g., "E2E Ladoo", "E2E Chakli").
+- PBI logs: `project-docs/prs/PBI-XX-local-pr.md` and `project-docs/pbi-reports/PBI-XX.md`.
