@@ -1,7 +1,8 @@
 import { db } from '@/db/database'
-import { logSyncChange, type SyncTableName } from '@/db/syncQueue'
+import { type SyncTableName } from '@/db/syncQueue'
 import { generateSearchAliases } from '@/lib/searchAliases'
-import { getSheetNames, readSheet } from '@/services/sheetsClient'
+import { getSheetNames, readSheet, writeRows } from '@/services/sheetsClient'
+import { TABLE_CONFIGS } from '@/services/syncPush'
 
 const SHEET_TO_TABLE: Record<string, SyncTableName> = {
   Items: 'items',
@@ -223,7 +224,17 @@ async function pullTable(
         await table.add(filled)
         result.inserted++
         if (wasAutoFilled) {
-          await logSyncChange(tableName, recordId, 'create')
+          const config = TABLE_CONFIGS[tableName]
+          if (config) {
+            const rowData = config.columns.map((col) => {
+              const val = filled[col]
+              if (val === undefined || val === null) return ''
+              if (Array.isArray(val)) return JSON.stringify(val)
+              if (typeof val === 'boolean') return String(val)
+              return String(val)
+            })
+            await writeRows(sheetName, i + 1, [rowData])
+          }
           result.autoFilled++
         }
       } else if (
