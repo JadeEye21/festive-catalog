@@ -1,4 +1,5 @@
 import { db } from '@/db/database'
+import { logSyncChanges } from '@/db/syncQueue'
 import type {
   Invoice,
   InvoiceLine,
@@ -259,9 +260,36 @@ export async function seedDatabase() {
     },
   ]
 
+  const splitEntries: StockEntry[] = [
+    {
+      id: uuid(),
+      itemId: itemChakli.id,
+      buyingRate: 90,
+      quantity: 4,
+      packLabel: '250gms',
+      purchasePaymentMethod: 'UPI',
+      supplierName: 'Sharma Traders',
+      dateAdded: isoDate(12),
+      notes: 'Split: 2x500gms → 4x250gms',
+    },
+    {
+      id: uuid(),
+      itemId: itemChivda.id,
+      buyingRate: 75,
+      quantity: 6,
+      packLabel: '250gms',
+      purchasePaymentMethod: 'UPI',
+      supplierName: 'Patil Store',
+      dateAdded: isoDate(11),
+      notes: 'Split: 3x500gms → 6x250gms',
+    },
+  ]
+
   const inv1Id = uuid()
   const inv2Id = uuid()
   const inv3Id = uuid()
+  const inv4Id = uuid()
+  const inv5Id = uuid()
 
   const invoices: Invoice[] = [
     {
@@ -293,6 +321,26 @@ export async function seedDatabase() {
       paymentMethod: 'UPI',
       totalAmount: 650 * 1 + 240 * 2 + 140 * 3,
       createdAt: isoDate(3),
+    },
+    {
+      id: inv4Id,
+      invoiceNumber: 'INV-2026-004',
+      customerName: 'Meena Patil',
+      customerPhone: '9123456789',
+      date: isoDate(2),
+      paymentMethod: 'UPI',
+      deliveryCharge: 50,
+      totalAmount: 120 * 2 + 400 * 1 + 50,
+      createdAt: isoDate(2),
+    },
+    {
+      id: inv5Id,
+      invoiceNumber: 'INV-2026-005',
+      customerName: 'Ajay Sharma',
+      date: isoDate(1),
+      paymentMethod: 'CASH',
+      totalAmount: 140 * 2 + 300 * 1,
+      createdAt: isoDate(1),
     },
   ]
 
@@ -381,23 +429,106 @@ export async function seedDatabase() {
       totalCostAtSale: 300,
       costMethod: 'WEIGHTED_AVG',
     },
+    {
+      id: uuid(),
+      invoiceId: inv4Id,
+      itemId: itemChivda.id,
+      weightLabel: '250gms',
+      quantity: 2,
+      unitPrice: 120,
+      subtotal: 240,
+      unitBuyingCostAtSale: 75,
+      totalCostAtSale: 150,
+      costMethod: 'WEIGHTED_AVG',
+    },
+    {
+      id: uuid(),
+      invoiceId: inv4Id,
+      itemId: itemAnarseDani.id,
+      weightLabel: '500gms',
+      quantity: 1,
+      unitPrice: 400,
+      subtotal: 400,
+      unitBuyingCostAtSale: 300,
+      totalCostAtSale: 300,
+      costMethod: 'WEIGHTED_AVG',
+    },
+    {
+      id: uuid(),
+      invoiceId: inv5Id,
+      itemId: itemChakli.id,
+      weightLabel: '250gms',
+      quantity: 2,
+      unitPrice: 140,
+      subtotal: 280,
+      unitBuyingCostAtSale: 100,
+      totalCostAtSale: 200,
+      costMethod: 'WEIGHTED_AVG',
+    },
+    {
+      id: uuid(),
+      invoiceId: inv5Id,
+      itemId: itemLadoo.id,
+      weightLabel: '500gms',
+      quantity: 1,
+      unitPrice: 300,
+      subtotal: 300,
+      unitBuyingCostAtSale: 200,
+      totalCostAtSale: 200,
+      costMethod: 'WEIGHTED_AVG',
+    },
   ]
 
   await db.transaction(
     'rw',
-    [db.items, db.stockEntries, db.sellingPrices, db.invoices, db.invoiceLines],
+    [
+      db.items,
+      db.stockEntries,
+      db.sellingPrices,
+      db.invoices,
+      db.invoiceLines,
+      db.syncQueue,
+    ],
     async () => {
       await db.items.bulkAdd(allItems)
-      await db.stockEntries.bulkAdd(stockEntries)
+      await db.stockEntries.bulkAdd([...stockEntries, ...splitEntries])
       await db.sellingPrices.bulkAdd(sellingPrices)
       await db.invoices.bulkAdd(invoices)
       await db.invoiceLines.bulkAdd(invoiceLines)
+
+      await logSyncChanges([
+        ...allItems.map((r) => ({
+          tableName: 'items' as const,
+          recordId: r.id,
+          operation: 'create' as const,
+        })),
+        ...[...stockEntries, ...splitEntries].map((r) => ({
+          tableName: 'stockEntries' as const,
+          recordId: r.id,
+          operation: 'create' as const,
+        })),
+        ...sellingPrices.map((r) => ({
+          tableName: 'sellingPrices' as const,
+          recordId: r.id,
+          operation: 'create' as const,
+        })),
+        ...invoices.map((r) => ({
+          tableName: 'invoices' as const,
+          recordId: r.id,
+          operation: 'create' as const,
+        })),
+        ...invoiceLines.map((r) => ({
+          tableName: 'invoiceLines' as const,
+          recordId: r.id,
+          operation: 'create' as const,
+        })),
+      ])
     },
   )
 
   localStorage.setItem(SEED_MARKER_KEY, 'true')
   console.log(
-    `[seed] Seeded ${allItems.length} items, ${stockEntries.length} stock entries, ${sellingPrices.length} prices, ${invoices.length} invoices, ${invoiceLines.length} invoice lines.`,
+    `[seed] Seeded ${allItems.length} items, ${stockEntries.length + splitEntries.length} stock entries (${splitEntries.length} splits), ${sellingPrices.length} prices, ${invoices.length} invoices, ${invoiceLines.length} invoice lines.`,
   )
   return true
 }

@@ -177,27 +177,24 @@ export function SaleScreen() {
       Array<{ value: string; unit: WeightUnit }>
     >()
 
-    for (const [itemWeightKey, availableQty] of stockByItemWeight.entries()) {
-      if (availableQty <= 0) continue
-      const [itemId, weightKey] = itemWeightKey.split('::')
-      if (!itemId || !weightKey) continue
-      const [value, unit] = weightKey.split('|')
-      if (!value || !unit) continue
-
-      const parsed = parseWeightSuggestion(
-        unit === 'none' ? value : `${value}${unit}`,
-      )
+    for (const entry of stockEntries ?? []) {
+      const parsed = parseWeightSuggestion(entry.packLabel)
       if (!parsed) continue
 
-      const current = suggestions.get(itemId) ?? []
-      const key = `${parsed.value}-${parsed.unit}`
+      const weightKey = toWeightKey(parsed.value, parsed.unit)
+      const availKey = `${entry.itemId}::${weightKey}`
+      const availableQty = stockByItemWeight.get(availKey) ?? 0
+      if (availableQty <= 0) continue
+
+      const current = suggestions.get(entry.itemId) ?? []
+      const dedupKey = `${parsed.value}-${parsed.unit}`
       if (
         !current.some(
-          (candidate) => `${candidate.value}-${candidate.unit}` === key,
+          (candidate) => `${candidate.value}-${candidate.unit}` === dedupKey,
         )
       ) {
         current.push(parsed)
-        suggestions.set(itemId, current)
+        suggestions.set(entry.itemId, current)
       }
     }
 
@@ -207,7 +204,7 @@ export function SaleScreen() {
     }
 
     return suggestions
-  }, [stockByItemWeight])
+  }, [stockByItemWeight, stockEntries])
 
   const lineTotal = (line: SaleLineDraft) => {
     const qty = Number(line.quantity)

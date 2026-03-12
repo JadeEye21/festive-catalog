@@ -12,6 +12,7 @@ import {
   saveSpreadsheetId,
   type ServiceAccountCredentials,
 } from '@/services/googleAuth'
+import { clearRange, getSheetNames, readSheet } from '@/services/sheetsClient'
 
 export function SettingsScreen() {
   const { showToast } = useToast()
@@ -62,6 +63,33 @@ export function SettingsScreen() {
     setSpreadsheetInput(extracted)
     refreshConfig()
     showToast('Spreadsheet ID saved.', 'success')
+  }
+
+  const [isResettingSheets, setIsResettingSheets] = useState(false)
+
+  const handleResetSheets = async () => {
+    setIsResettingSheets(true)
+    try {
+      const sheetNames = await getSheetNames()
+      let cleared = 0
+      for (const name of sheetNames) {
+        const rows = await readSheet(name)
+        if (rows.length > 1) {
+          await clearRange(name, 2, rows.length)
+          cleared++
+        }
+      }
+      showToast(
+        `Cleared data from ${cleared} sheet${cleared === 1 ? '' : 's'}. Re-sync to repopulate.`,
+        'success',
+      )
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : 'Could not reset sheets.'
+      showToast(msg, 'error')
+    } finally {
+      setIsResettingSheets(false)
+    }
   }
 
   const handleClearAll = () => {
@@ -201,16 +229,27 @@ export function SettingsScreen() {
         <p className="mt-1 text-sm text-muted-foreground">
           Remove all sync configuration from this device.
         </p>
-        <Button
-          className="mt-3"
-          onClick={handleClearAll}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <Trash2 className="mr-1.5 size-4" />
-          Clear all sync config
-        </Button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button
+            disabled={isResettingSheets || !config.isConfigured}
+            onClick={() => void handleResetSheets()}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <Trash2 className="mr-1.5 size-4" />
+            {isResettingSheets ? 'Clearing...' : 'Reset Sheets data'}
+          </Button>
+          <Button
+            onClick={handleClearAll}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <Trash2 className="mr-1.5 size-4" />
+            Clear all sync config
+          </Button>
+        </div>
       </section>
     </section>
   )
