@@ -128,7 +128,7 @@ export async function ensureSpreadsheetSetup(): Promise<{
 
   if (!existing.includes('Summary')) {
     await createSheet('Summary')
-    await appendRows('Summary', SUMMARY_ROWS)
+    await appendRows('Summary', SUMMARY_ROWS, 'USER_ENTERED')
     summaryCreated = true
   }
 
