@@ -41,8 +41,21 @@ export function PricesScreen() {
     isLoading: isPricesLoading,
     setSellingPrice,
   } = useSellingPrices()
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
+  const stockEntries = useLiveQuery(
+    () => db.stockEntries.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
   const { showToast } = useToast()
+
+  const latestBuyingPriceByItemPack = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const entry of stockEntries ?? []) {
+      const normalized = normalizePackLabel(entry.packLabel)
+      const key = priceKey(entry.itemId, normalized)
+      map.set(key, entry.buyingRate)
+    }
+    return map
+  }, [stockEntries, normalizePackLabel, priceKey])
 
   const [draftPrices, setDraftPrices] = useState<Record<string, string>>({})
   const [savingRowId, setSavingRowId] = useState<string | null>(null)
@@ -353,6 +366,8 @@ export function PricesScreen() {
                       <img
                         alt={`${card.itemName} item`}
                         className="size-[56px] rounded-lg border object-cover"
+                        decoding="async"
+                        loading="lazy"
                         src={card.photoDataUrl}
                       />
                     ) : (
@@ -374,49 +389,75 @@ export function PricesScreen() {
                   {card.rows.map((row) => {
                     const isSaving = savingRowId === row.id
 
+                    const buyKey = priceKey(row.itemId, row.packLabel)
+                    const buyingPrice = latestBuyingPriceByItemPack.get(buyKey)
+                    const currentSellPrice = Number(getDisplayPrice(row)) || 0
+                    const margin =
+                      buyingPrice && buyingPrice > 0
+                        ? Math.round(
+                            ((currentSellPrice - buyingPrice) / buyingPrice) *
+                              100,
+                          )
+                        : null
+
                     return (
-                      <div
-                        className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-2"
-                        key={row.id}
-                      >
-                        <span className="truncate text-sm font-medium text-muted-foreground">
-                          {row.packDisplay}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <div className="text-lg font-semibold text-muted-foreground">
-                            ₹
-                          </div>
-                          <input
-                            className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base font-semibold"
-                            enterKeyHint="send"
-                            min={0}
-                            onChange={(event) =>
-                              setDraftPrices((current) => ({
-                                ...current,
-                                [priceKey(row.itemId, row.packLabel)]:
-                                  event.target.value,
-                              }))
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === 'Enter') {
-                                event.preventDefault()
-                                event.currentTarget.blur()
-                                void updatePrice(row)
+                      <div key={row.id}>
+                        <div className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-2">
+                          <span className="truncate text-sm font-medium text-muted-foreground">
+                            {row.packDisplay}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <div className="text-lg font-semibold text-muted-foreground">
+                              ₹
+                            </div>
+                            <input
+                              className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base font-semibold"
+                              enterKeyHint="send"
+                              min={0}
+                              onChange={(event) =>
+                                setDraftPrices((current) => ({
+                                  ...current,
+                                  [priceKey(row.itemId, row.packLabel)]:
+                                    event.target.value,
+                                }))
                               }
-                            }}
-                            step="0.01"
-                            type="number"
-                            value={getDisplayPrice(row)}
-                          />
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                  event.preventDefault()
+                                  event.currentTarget.blur()
+                                  void updatePrice(row)
+                                }
+                              }}
+                              step="0.01"
+                              type="number"
+                              value={getDisplayPrice(row)}
+                            />
+                          </div>
+                          <Button
+                            className="h-10 px-3 text-base"
+                            disabled={isSaving}
+                            onClick={() => void updatePrice(row)}
+                            type="button"
+                          >
+                            {isSaving ? '...' : 'Update'}
+                          </Button>
                         </div>
-                        <Button
-                          className="h-10 px-3 text-base"
-                          disabled={isSaving}
-                          onClick={() => void updatePrice(row)}
-                          type="button"
-                        >
-                          {isSaving ? '...' : 'Update'}
-                        </Button>
+                        {buyingPrice ? (
+                          <div className="mt-0.5 pl-[84px] text-xs text-muted-foreground">
+                            Cost ₹{buyingPrice}
+                            {margin !== null ? (
+                              <span
+                                className={
+                                  margin >= 0
+                                    ? ' ml-2 text-emerald-600 dark:text-emerald-400'
+                                    : ' ml-2 text-red-600 dark:text-red-400'
+                                }
+                              >
+                                · Margin {margin}%
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                     )
                   })}

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { logSyncChange, logSyncChanges } from '@/db/syncQueue'
 import type { StockEntry, StockEntryInput } from '@/types/models'
 
 function sumByItemId<T extends { itemId: string; quantity: number }>(
@@ -17,7 +18,10 @@ function sumByItemId<T extends { itemId: string; quantity: number }>(
 }
 
 export function useStock() {
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
+  const stockEntries = useLiveQuery(async () => {
+    const all = await db.stockEntries.toArray()
+    return all.filter((entry) => !entry._deleted)
+  }, [])
 
   const addStockEntry = async (input: StockEntryInput): Promise<StockEntry> => {
     if (input.buyingRate <= 0) {
@@ -52,6 +56,7 @@ export function useStock() {
     }
 
     await db.stockEntries.add(stockEntry)
+    await logSyncChange('stockEntries', stockEntry.id, 'create')
     return stockEntry
   }
 
@@ -120,10 +125,75 @@ export function useStock() {
     return weightedTotal / totalQuantity
   }
 
+  const splitStockEntry = async (
+    entryId: string,
+    packsToSplit: number,
+    targetPackLabel: string,
+    targetQty: number,
+    targetBuyingRate: number,
+  ): Promise<StockEntry> => {
+    const entry = await db.stockEntries.get(entryId)
+    if (!entry) throw new Error('Stock entry not found')
+    if (entry._deleted) throw new Error('Stock entry has been deleted')
+    if (packsToSplit <= 0 || packsToSplit > entry.quantity) {
+      throw new Error('Invalid number of packs to split')
+    }
+    if (targetQty <= 0 || !Number.isInteger(targetQty)) {
+      throw new Error('Target quantity must be a positive integer')
+    }
+
+    const now = new Date().toISOString()
+    const splitNote = `Split: ${packsToSplit}x${entry.packLabel} → ${targetQty}x${targetPackLabel}`
+
+    const newEntry: StockEntry = {
+      id: crypto.randomUUID(),
+      itemId: entry.itemId,
+      buyingRate: targetBuyingRate,
+      quantity: targetQty,
+      packLabel: targetPackLabel,
+      purchasePaymentMethod: entry.purchasePaymentMethod,
+      supplierName: entry.supplierName,
+      dateAdded: now,
+      notes: splitNote,
+    }
+
+    const remainingQty = entry.quantity - packsToSplit
+    const originalNote = [entry.notes, splitNote].filter(Boolean).join(' | ')
+
+    return db.transaction('rw', [db.stockEntries, db.syncQueue], async () => {
+      if (remainingQty > 0) {
+        await db.stockEntries.update(entryId, {
+          quantity: remainingQty,
+          notes: originalNote,
+        })
+        await logSyncChange('stockEntries', entryId, 'update')
+      } else {
+        await db.stockEntries.update(entryId, {
+          _deleted: true,
+          deletedAt: now,
+          notes: originalNote,
+        })
+        await logSyncChange('stockEntries', entryId, 'delete')
+      }
+
+      await db.stockEntries.add(newEntry)
+      await logSyncChanges([
+        {
+          tableName: 'stockEntries',
+          recordId: newEntry.id,
+          operation: 'create',
+        },
+      ])
+
+      return newEntry
+    })
+  }
+
   return {
     stockEntries: stockEntries ?? [],
     isLoading: stockEntries === undefined,
     addStockEntry,
+    splitStockEntry,
     getStockEntriesByItemId,
     getCurrentStockByItemId,
     getStockSnapshot,

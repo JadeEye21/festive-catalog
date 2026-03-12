@@ -30,3 +30,9 @@ android/captures
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright
+e2e-screenshots
+playwright-report
+test-results
+tests/screenshots

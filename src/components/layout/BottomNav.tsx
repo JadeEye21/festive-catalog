@@ -3,7 +3,9 @@ import { NavLink, useLocation } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 
-import { navItems } from './navConfig'
+import { navItems as allNavItems } from './navConfig'
+
+const navItems = allNavItems.filter((item) => !item.sidebarOnly)
 
 type BottomNavProps = HTMLAttributes<HTMLElement>
 
@@ -27,15 +29,15 @@ export function BottomNav({ className }: BottomNavProps) {
     <nav
       aria-label="Primary navigation"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 backdrop-blur',
+        'fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur',
         className,
       )}
     >
       <div className="mx-auto w-full max-w-3xl px-4">
         <ul className="relative grid h-20 grid-cols-5 items-center">
           <div
-            className="pointer-events-none absolute bottom-2 top-2 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-[left] duration-300 ease-out"
-            style={{ left: `${activeIndex * 20}%` }}
+            className="pointer-events-none absolute bottom-2 left-0 top-2 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-transform duration-300 ease-out will-change-transform"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
           />
           {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
             const isActive = isPathActive(to)

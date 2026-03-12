@@ -1,19 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { InvoiceBillTemplate } from '@/components/invoice/InvoiceBillTemplate'
 import {
   ConfirmDialog,
   EmptyState,
   PageHeader,
   useToast,
 } from '@/components/shared'
+import { ComboSelect } from '@/components/shared/ComboSelect'
 import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
 import { useItems } from '@/hooks/useItems'
 import { useSellingPrices } from '@/hooks/useSellingPrices'
-import type { PaymentMethod } from '@/types/models'
+import { generateInvoiceImage, shareInvoiceImage } from '@/lib/invoiceImage'
+import type { Invoice, InvoiceLine, PaymentMethod } from '@/types/models'
 
 type WeightUnit = 'none' | 'kg' | 'gms'
 
@@ -68,20 +71,53 @@ export function SaleScreen() {
     latestSellingPriceByItemPack,
     normalizePackLabel,
     priceKey,
+    getWeightNormalizedPrice,
     isLoading: isPricesLoading,
   } = useSellingPrices()
   const { createInvoice } = useInvoices()
-  const stockEntries = useLiveQuery(() => db.stockEntries.toArray(), [])
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const stockEntries = useLiveQuery(
+    () => db.stockEntries.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
+  const invoiceLines = useLiveQuery(
+    () => db.invoiceLines.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
   const { showToast } = useToast()
+
+  const recentDeliveryCharges = useLiveQuery(async () => {
+    const invoices = await db.invoices
+      .orderBy('createdAt')
+      .reverse()
+      .filter(
+        (inv) =>
+          !inv._deleted && !!inv.deliveryCharge && inv.deliveryCharge > 0,
+      )
+      .limit(20)
+      .toArray()
+    const unique = [...new Set(invoices.map((inv) => inv.deliveryCharge!))]
+    return unique.sort((a, b) => a - b).slice(0, 4)
+  }, [])
 
   const [customerName, setCustomerName] = useState('')
   const [contact, setContact] = useState('')
   const [specialRequest, setSpecialRequest] = useState('')
   const [paymentMode, setPaymentMode] = useState<PaymentMethod>('UPI')
+  const [deliveryCharge, setDeliveryCharge] = useState('')
+  const [generateBill, setGenerateBill] = useState(false)
   const [lines, setLines] = useState<SaleLineDraft[]>([createEmptyLine()])
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isSavingInvoice, setIsSavingInvoice] = useState(false)
+  const [createdInvoiceForBill, setCreatedInvoiceForBill] = useState<{
+    invoice: Invoice
+    lines: Array<InvoiceLine & { itemName: string }>
+  } | null>(null)
+  const billRef = useRef<HTMLDivElement>(null)
+
+  const itemOptions = useMemo(
+    () => items.map((item) => ({ value: item.id, label: item.name })),
+    [items],
+  )
 
   const isLoading =
     isItemsLoading ||
@@ -94,17 +130,22 @@ export function SaleScreen() {
     weightValue: string,
     weightUnit: WeightUnit,
   ) => {
-    const normalizedWeight = normalizePackLabel(
-      toWeightLabel(weightValue, weightUnit),
-    )
-    const byPack =
-      normalizedWeight &&
-      latestSellingPriceByItemPack.get(priceKey(itemId, normalizedWeight))
-        ?.sellingPrice
+    const weightLabel = toWeightLabel(weightValue, weightUnit)
+    const normalizedWeight = normalizePackLabel(weightLabel)
+    if (normalizedWeight) {
+      const exactMatch = latestSellingPriceByItemPack.get(
+        priceKey(itemId, normalizedWeight),
+      )
+      if (exactMatch) return exactMatch.sellingPrice
+    }
+
+    const normalized = getWeightNormalizedPrice(itemId, weightLabel)
+    if (normalized !== null) return normalized
+
     const itemDefault = latestSellingPriceByItemPack.get(
       priceKey(itemId),
     )?.sellingPrice
-    return byPack ?? itemDefault ?? 0
+    return itemDefault ?? 0
   }
 
   const stockByItemWeight = useMemo(() => {
@@ -136,27 +177,24 @@ export function SaleScreen() {
       Array<{ value: string; unit: WeightUnit }>
     >()
 
-    for (const [itemWeightKey, availableQty] of stockByItemWeight.entries()) {
-      if (availableQty <= 0) continue
-      const [itemId, weightKey] = itemWeightKey.split('::')
-      if (!itemId || !weightKey) continue
-      const [value, unit] = weightKey.split('|')
-      if (!value || !unit) continue
-
-      const parsed = parseWeightSuggestion(
-        unit === 'none' ? value : `${value}${unit}`,
-      )
+    for (const entry of stockEntries ?? []) {
+      const parsed = parseWeightSuggestion(entry.packLabel)
       if (!parsed) continue
 
-      const current = suggestions.get(itemId) ?? []
-      const key = `${parsed.value}-${parsed.unit}`
+      const weightKey = toWeightKey(parsed.value, parsed.unit)
+      const availKey = `${entry.itemId}::${weightKey}`
+      const availableQty = stockByItemWeight.get(availKey) ?? 0
+      if (availableQty <= 0) continue
+
+      const current = suggestions.get(entry.itemId) ?? []
+      const dedupKey = `${parsed.value}-${parsed.unit}`
       if (
         !current.some(
-          (candidate) => `${candidate.value}-${candidate.unit}` === key,
+          (candidate) => `${candidate.value}-${candidate.unit}` === dedupKey,
         )
       ) {
         current.push(parsed)
-        suggestions.set(itemId, current)
+        suggestions.set(entry.itemId, current)
       }
     }
 
@@ -166,7 +204,7 @@ export function SaleScreen() {
     }
 
     return suggestions
-  }, [stockByItemWeight])
+  }, [stockByItemWeight, stockEntries])
 
   const lineTotal = (line: SaleLineDraft) => {
     const qty = Number(line.quantity)
@@ -175,10 +213,16 @@ export function SaleScreen() {
     return qty * price
   }
 
-  const grandTotal = useMemo(
+  const lineItemsTotal = useMemo(
     () => lines.reduce((sum, line) => sum + lineTotal(line), 0),
     [lines],
   )
+
+  const parsedDeliveryCharge = Math.max(
+    Math.round(Number(deliveryCharge) || 0),
+    0,
+  )
+  const grandTotal = lineItemsTotal + parsedDeliveryCharge
 
   const addLine = () => {
     const lastLine = lines.at(-1)
@@ -360,6 +404,7 @@ export function SaleScreen() {
     setContact('')
     setSpecialRequest('')
     setPaymentMode('UPI')
+    setDeliveryCharge('')
     setLines([createEmptyLine()])
   }
 
@@ -379,6 +424,7 @@ export function SaleScreen() {
           customerPhone: contact.trim() || undefined,
           specialRequest: specialRequest.trim() || undefined,
           paymentMethod: paymentMode,
+          deliveryCharge: parsedDeliveryCharge || undefined,
         },
         lines: lines.map((line) => ({
           itemId: line.itemId,
@@ -391,7 +437,21 @@ export function SaleScreen() {
 
       showToast(`Invoice ${created.invoice.invoiceNumber} created.`, 'success')
       setIsConfirmOpen(false)
-      resetForm()
+
+      if (generateBill) {
+        const itemIds = [...new Set(created.lines.map((l) => l.itemId))]
+        const allItems = await db.items.where('id').anyOf(itemIds).toArray()
+        const itemMap = new Map(allItems.map((i) => [i.id, i]))
+        setCreatedInvoiceForBill({
+          invoice: created.invoice,
+          lines: created.lines.map((l) => ({
+            ...l,
+            itemName: itemMap.get(l.itemId)?.name ?? 'Unknown',
+          })),
+        })
+      } else {
+        resetForm()
+      }
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Could not create invoice.'
@@ -400,6 +460,37 @@ export function SaleScreen() {
       setIsSavingInvoice(false)
     }
   }
+
+  const handleShareBill = useCallback(async () => {
+    if (!billRef.current || !createdInvoiceForBill) return
+
+    setIsSavingInvoice(true)
+    try {
+      const blob = await generateInvoiceImage(billRef.current)
+      const result = await shareInvoiceImage(
+        blob,
+        createdInvoiceForBill.invoice.invoiceNumber,
+      )
+      showToast(
+        result === 'shared' ? 'Invoice shared.' : 'Invoice image downloaded.',
+        'success',
+      )
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return
+      showToast('Could not share invoice.', 'error')
+    } finally {
+      setIsSavingInvoice(false)
+      setCreatedInvoiceForBill(null)
+      resetForm()
+    }
+  }, [createdInvoiceForBill, showToast])
+
+  useEffect(() => {
+    if (createdInvoiceForBill && billRef.current) {
+      const timer = setTimeout(() => void handleShareBill(), 100)
+      return () => clearTimeout(timer)
+    }
+  }, [createdInvoiceForBill, handleShareBill])
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('en-IN', {
@@ -524,25 +615,19 @@ export function SaleScreen() {
                 >
                   <div className="space-y-2">
                     <div className="grid grid-cols-[minmax(0,1.5fr)_64px_160px] gap-2">
-                      <label className="space-y-1">
+                      <div className="space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">
                           Item *
                         </span>
-                        <select
-                          className="h-10 w-full rounded-lg border bg-card px-2 text-base"
-                          onChange={(event) =>
-                            onItemChange(line.id, event.target.value)
-                          }
+                        <ComboSelect
+                          emptyText="No items found."
+                          onChange={(value) => onItemChange(line.id, value)}
+                          options={itemOptions}
+                          placeholder="Select item"
+                          searchPlaceholder="Search items..."
                           value={line.itemId}
-                        >
-                          <option value="">Select item</option>
-                          {items.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                        />
+                      </div>
 
                       <label className="space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">
@@ -659,36 +744,101 @@ export function SaleScreen() {
         ) : null}
       </section>
 
-      <section className="flex items-end justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm">
-        <div className="text-sm text-muted-foreground">
-          Payment:{' '}
-          <span className="font-semibold text-foreground">{paymentMode}</span>
+      <section className="space-y-3 rounded-xl border bg-card p-3 shadow-sm">
+        <div className="flex items-end justify-between gap-3">
+          <div className="space-y-1">
+            <span className="text-sm font-medium text-foreground">
+              Delivery ₹
+            </span>
+            <input
+              className="h-11 w-32 rounded-lg border bg-background px-3 text-base"
+              min={0}
+              onChange={(event) => setDeliveryCharge(event.target.value)}
+              placeholder="0"
+              step="1"
+              type="number"
+              value={deliveryCharge}
+            />
+            {recentDeliveryCharges && recentDeliveryCharges.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {recentDeliveryCharges.map((charge) => (
+                  <button
+                    className={
+                      parsedDeliveryCharge === charge
+                        ? 'rounded-full border border-emerald-500 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
+                        : 'rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground'
+                    }
+                    key={charge}
+                    onClick={() =>
+                      setDeliveryCharge(
+                        parsedDeliveryCharge === charge ? '' : String(charge),
+                      )
+                    }
+                    type="button"
+                  >
+                    ₹{charge}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="text-right">
+            <p className="text-sm text-muted-foreground">Total</p>
+            <p className="text-4xl font-bold text-foreground">
+              {formatCurrency(grandTotal)}
+            </p>
+          </div>
         </div>
-        <div className="text-right">
-          <p className="text-sm text-muted-foreground">Total</p>
-          <p className="text-4xl font-bold text-foreground">
-            {formatCurrency(grandTotal)}
-          </p>
-        </div>
+        {parsedDeliveryCharge > 0 ? (
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+              Items: {formatCurrency(lineItemsTotal)} + Delivery:{' '}
+              {formatCurrency(parsedDeliveryCharge)}
+            </span>
+            <span className="font-semibold text-foreground">{paymentMode}</span>
+          </div>
+        ) : (
+          <div className="text-sm text-muted-foreground">
+            Payment:{' '}
+            <span className="font-semibold text-foreground">{paymentMode}</span>
+          </div>
+        )}
       </section>
 
-      <div className="flex justify-end gap-2">
-        <Button onClick={validateInvoiceUi} type="button" variant="outline">
-          Validate
-        </Button>
-        <Button
-          disabled={isSavingInvoice}
-          onClick={openGenerateConfirmation}
-          type="button"
-        >
-          {isSavingInvoice ? 'Generating...' : 'Generate Invoice'}
-        </Button>
+      <div className="space-y-3">
+        <label className="flex items-center gap-2.5">
+          <input
+            checked={generateBill}
+            className="size-5 accent-emerald-600"
+            onChange={(event) => setGenerateBill(event.target.checked)}
+            type="checkbox"
+          />
+          <span className="text-sm font-medium text-foreground">
+            Generate bill for sharing
+          </span>
+        </label>
+        <div className="flex justify-end gap-2">
+          <Button onClick={validateInvoiceUi} type="button" variant="outline">
+            Validate
+          </Button>
+          <Button
+            disabled={isSavingInvoice}
+            onClick={openGenerateConfirmation}
+            type="button"
+          >
+            {isSavingInvoice ? 'Generating...' : 'Generate Invoice'}
+          </Button>
+        </div>
       </div>
 
       <ConfirmDialog
         cancelLabel="Back"
         confirmLabel={isSavingInvoice ? 'Generating...' : 'Generate'}
-        message={`Generate invoice for ${formatCurrency(grandTotal)} and deduct stock for selected items?`}
+        message={
+          parsedDeliveryCharge > 0
+            ? `Generate invoice for ${formatCurrency(grandTotal)} (items ${formatCurrency(lineItemsTotal)} + delivery ${formatCurrency(parsedDeliveryCharge)}) and deduct stock?`
+            : `Generate invoice for ${formatCurrency(grandTotal)} and deduct stock for selected items?`
+        }
         onCancel={() => {
           if (!isSavingInvoice) setIsConfirmOpen(false)
         }}
@@ -696,6 +846,19 @@ export function SaleScreen() {
         open={isConfirmOpen}
         title="Confirm Invoice"
       />
+
+      {createdInvoiceForBill ? (
+        <div
+          aria-hidden
+          style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}
+        >
+          <InvoiceBillTemplate
+            ref={billRef}
+            invoice={createdInvoiceForBill.invoice}
+            lines={createdInvoiceForBill.lines}
+          />
+        </div>
+      ) : null}
     </section>
   )
 }

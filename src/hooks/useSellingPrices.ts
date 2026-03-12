@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo } from 'react'
 
 import { db } from '@/db/database'
+import { logSyncChange, logSyncChanges } from '@/db/syncQueue'
 import type { SellingPrice, SellingPriceInput } from '@/types/models'
 
 function normalizePackLabel(rawPackLabel?: string): string | undefined {
@@ -25,8 +27,24 @@ function priceKey(itemId: string, packLabel?: string) {
   return `${itemId}::${packLabel ?? '__default'}`
 }
 
+function packLabelToGrams(packLabel?: string): number | null {
+  if (!packLabel) return null
+  const normalized = packLabel.trim().toLowerCase().replace(/\s+/g, '')
+  const match = normalized.match(/^(\d+(?:\.\d+)?)(kg|g|gm|gms)?$/)
+  if (!match) return null
+
+  const value = Number(match[1])
+  const unit = match[2] ?? 'none'
+  if (unit === 'none') return null
+  if (unit === 'kg') return value * 1000
+  return value
+}
+
 export function useSellingPrices() {
-  const sellingPrices = useLiveQuery(() => db.sellingPrices.toArray(), [])
+  const sellingPrices = useLiveQuery(async () => {
+    const all = await db.sellingPrices.toArray()
+    return all.filter((price) => !price._deleted)
+  }, [])
 
   const setSellingPrice = async (
     input: SellingPriceInput,
@@ -44,6 +62,7 @@ export function useSellingPrices() {
     }
 
     await db.sellingPrices.add(sellingPrice)
+    await logSyncChange('sellingPrices', sellingPrice.id, 'create')
     return sellingPrice
   }
 
@@ -70,6 +89,13 @@ export function useSellingPrices() {
     })
 
     await db.sellingPrices.bulkAdd(records)
+    await logSyncChanges(
+      records.map((r) => ({
+        tableName: 'sellingPrices' as const,
+        recordId: r.id,
+        operation: 'create' as const,
+      })),
+    )
     return records
   }
 
@@ -136,11 +162,47 @@ export function useSellingPrices() {
     new Map<string, SellingPrice>(),
   )
 
+  const weightPricesByItem = useMemo(() => {
+    const map = new Map<
+      string,
+      Array<{ grams: number; sellingPrice: number }>
+    >()
+
+    for (const [, price] of latestSellingPriceByItemPack) {
+      const grams = packLabelToGrams(price.packLabel)
+      if (grams === null || grams <= 0) continue
+
+      const list = map.get(price.itemId) ?? []
+      if (!list.some((e) => e.grams === grams)) {
+        list.push({ grams, sellingPrice: price.sellingPrice })
+      }
+      map.set(price.itemId, list)
+    }
+
+    return map
+  }, [latestSellingPriceByItemPack])
+
+  const getWeightNormalizedPrice = (
+    itemId: string,
+    targetPackLabel: string,
+  ): number | null => {
+    const targetGrams = packLabelToGrams(targetPackLabel)
+    if (targetGrams === null || targetGrams <= 0) return null
+
+    const entries = weightPricesByItem.get(itemId)
+    if (!entries || entries.length === 0) return null
+
+    const closest = entries[0]
+    const perGram = closest.sellingPrice / closest.grams
+    return Math.round(perGram * targetGrams)
+  }
+
   return {
     sellingPrices: sellingPrices ?? [],
     latestSellingPriceByItemPack,
     normalizePackLabel,
     priceKey,
+    getWeightNormalizedPrice,
     isLoading: sellingPrices === undefined,
     setSellingPrice,
     bulkSetSellingPrices,

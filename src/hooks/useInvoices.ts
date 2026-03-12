@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
+import { logSyncChanges } from '@/db/syncQueue'
 import { generateNextInvoiceNumber } from '@/lib/invoice'
 import type {
   Invoice,
@@ -179,11 +180,18 @@ export function useInvoices() {
     async () =>
       db.invoices
         .toArray()
-        .then((rows) => rows.sort((a, b) => b.date.localeCompare(a.date))),
+        .then((rows) =>
+          rows
+            .filter((inv) => !inv._deleted)
+            .sort((a, b) => b.date.localeCompare(a.date)),
+        ),
     [],
   )
 
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const invoiceLines = useLiveQuery(async () => {
+    const all = await db.invoiceLines.toArray()
+    return all.filter((line) => !line._deleted)
+  }, [])
 
   const getInvoiceById = async (
     invoiceId: string,
@@ -210,7 +218,7 @@ export function useInvoices() {
 
     return db.transaction(
       'rw',
-      [db.invoices, db.invoiceLines, db.items, db.stockEntries],
+      [db.invoices, db.invoiceLines, db.items, db.stockEntries, db.syncQueue],
       async (): Promise<CreatedInvoice> => {
         const [stockEntries, existingInvoiceLines] = await Promise.all([
           db.stockEntries.toArray(),
@@ -230,10 +238,15 @@ export function useInvoices() {
           (invoice) => invoice.invoiceNumber,
         )
         const invoiceNumber = generateNextInvoiceNumber(existingNumbers, date)
-        const totalAmount = normalizedLines.reduce(
+        const lineItemsTotal = normalizedLines.reduce(
           (sum, line) => sum + line.quantity * line.unitPrice,
           0,
         )
+        const deliveryCharge = Math.max(
+          Math.round(input.invoice.deliveryCharge ?? 0),
+          0,
+        )
+        const totalAmount = lineItemsTotal + deliveryCharge
         const invoiceId = crypto.randomUUID()
         const createdAt = new Date().toISOString()
 
@@ -245,6 +258,7 @@ export function useInvoices() {
           specialRequest: input.invoice.specialRequest?.trim() || undefined,
           date,
           paymentMethod: input.invoice.paymentMethod,
+          deliveryCharge: deliveryCharge || undefined,
           totalAmount,
           createdAt,
         }
@@ -273,8 +287,14 @@ export function useInvoices() {
         await db.invoices.add(invoice)
         await db.invoiceLines.bulkAdd(lines)
 
-        // Stock deduction is represented implicitly through invoice lines.
-        // Current stock is calculated as total added stock minus sold invoice quantities.
+        await logSyncChanges([
+          { tableName: 'invoices', recordId: invoice.id, operation: 'create' },
+          ...lines.map((line) => ({
+            tableName: 'invoiceLines' as const,
+            recordId: line.id,
+            operation: 'create' as const,
+          })),
+        ])
         return { invoice, lines }
       },
     )

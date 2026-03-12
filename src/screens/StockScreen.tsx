@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, Scissors } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import {
   EmptyState,
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
 import { useItems } from '@/hooks/useItems'
 import { useSearch } from '@/hooks/useSearch'
+import { useSellingPrices } from '@/hooks/useSellingPrices'
 import { useStock } from '@/hooks/useStock'
 import { cn } from '@/lib/utils'
 import type { PurchasePaymentMethod, StockEntry } from '@/types/models'
@@ -138,7 +140,15 @@ function parsePackLabelToFormValue(
 export function StockScreen() {
   const { items, isLoading: isItemsLoading, addItem } = useItems()
   const { stockEntries, isLoading: isStockLoading, addStockEntry } = useStock()
-  const invoiceLines = useLiveQuery(() => db.invoiceLines.toArray(), [])
+  const {
+    latestSellingPriceByItemPack,
+    normalizePackLabel: normalizePack,
+    priceKey: makePriceKey,
+  } = useSellingPrices()
+  const invoiceLines = useLiveQuery(
+    () => db.invoiceLines.toArray().then((r) => r.filter((x) => !x._deleted)),
+    [],
+  )
   const { showToast } = useToast()
 
   const [query, setQuery] = useState('')
@@ -228,6 +238,31 @@ export function StockScreen() {
     () => (selectedItemId ? (entriesByItem.get(selectedItemId) ?? []) : []),
     [entriesByItem, selectedItemId],
   )
+
+  const currentSellingPriceHint = useMemo(() => {
+    if (!selectedItemId || !packSizeValue) return null
+    const packLabel =
+      packUnit === 'none'
+        ? packSizeValue
+        : `${packSizeValue}${packUnit === 'gm' ? 'gms' : packUnit}`
+    const normalized = normalizePack(packLabel)
+    const byPack = normalized
+      ? latestSellingPriceByItemPack.get(
+          makePriceKey(selectedItemId, normalized),
+        )
+      : undefined
+    const byDefault = latestSellingPriceByItemPack.get(
+      makePriceKey(selectedItemId),
+    )
+    return byPack?.sellingPrice ?? byDefault?.sellingPrice ?? null
+  }, [
+    selectedItemId,
+    packSizeValue,
+    packUnit,
+    latestSellingPriceByItemPack,
+    normalizePack,
+    makePriceKey,
+  ])
 
   const previousBuyingRate = selectedItemHistory[0]?.buyingRate
 
@@ -573,6 +608,11 @@ export function StockScreen() {
                   Previous: {previousBuyingRate.toFixed(2)}
                 </p>
               ) : null}
+              {currentSellingPriceHint !== null ? (
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                  Sells at ₹{currentSellingPriceHint}
+                </p>
+              ) : null}
             </label>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">
@@ -760,6 +800,8 @@ export function StockScreen() {
                       <img
                         alt={`${item.name} item`}
                         className="size-[88px] rounded-lg border object-cover md:size-[120px]"
+                        decoding="async"
+                        loading="lazy"
                         src={item.photoDataUrl}
                       />
                     ) : (
@@ -861,6 +903,18 @@ export function StockScreen() {
                               <p className="mt-1 text-muted-foreground">
                                 Notes: {entry.notes}
                               </p>
+                            ) : null}
+                            {entry.packLabel &&
+                            /\d+\s*(kg|g|gm|gms)/i.test(entry.packLabel) ? (
+                              <div className="mt-1.5">
+                                <Link
+                                  className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                  to={`/stock/split/${entry.id}`}
+                                >
+                                  <Scissors className="size-3" />
+                                  Split
+                                </Link>
+                              </div>
                             ) : null}
                           </li>
                         ))}

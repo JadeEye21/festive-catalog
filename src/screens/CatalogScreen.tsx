@@ -279,6 +279,8 @@ export function CatalogScreen() {
                   <img
                     alt="Item preview"
                     className="size-16 shrink-0 rounded-md border object-cover"
+                    decoding="async"
+                    loading="lazy"
                     src={formState.photoDataUrl}
                   />
                 ) : (
@@ -407,6 +409,8 @@ export function CatalogScreen() {
                           <img
                             alt={`${item.name} photo`}
                             className="size-12 shrink-0 rounded-md border object-cover"
+                            decoding="async"
+                            loading="lazy"
                             src={item.photoDataUrl}
                           />
                         ) : (
