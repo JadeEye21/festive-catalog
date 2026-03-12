@@ -3,7 +3,9 @@ import { NavLink, useLocation } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 
-import { navItems } from './navConfig'
+import { navItems as allNavItems } from './navConfig'
+
+const navItems = allNavItems.filter((item) => !item.sidebarOnly)
 
 type BottomNavProps = HTMLAttributes<HTMLElement>
 
