@@ -30,6 +30,14 @@ Idempotent spreadsheet setup that creates all data tabs with headers and a Summa
 - [x] Format check passes
 - [x] Build passes
 
+## Post-UAT Refinement Telemetry
+
+- Post-implementation feedback rounds: 3 (invoice transaction scope, formula RAW vs USER_ENTERED, IFERROR for empty cells)
+- Major requirement pivots/refinements: 0
+- UI polish iterations: 0
+- UAT cycles: 1
+- Final UAT verdict: `passed`
+
 ## Merge Decision
 
-`PENDING UAT`
+`APPROVED FOR MERGE`
