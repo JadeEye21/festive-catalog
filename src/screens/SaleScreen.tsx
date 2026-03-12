@@ -8,6 +8,7 @@ import {
   PageHeader,
   useToast,
 } from '@/components/shared'
+import { ComboSelect } from '@/components/shared/ComboSelect'
 import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
@@ -88,6 +89,11 @@ export function SaleScreen() {
   const [lines, setLines] = useState<SaleLineDraft[]>([createEmptyLine()])
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isSavingInvoice, setIsSavingInvoice] = useState(false)
+
+  const itemOptions = useMemo(
+    () => items.map((item) => ({ value: item.id, label: item.name })),
+    [items],
+  )
 
   const isLoading =
     isItemsLoading ||
@@ -530,25 +536,19 @@ export function SaleScreen() {
                 >
                   <div className="space-y-2">
                     <div className="grid grid-cols-[minmax(0,1.5fr)_64px_160px] gap-2">
-                      <label className="space-y-1">
+                      <div className="space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">
                           Item *
                         </span>
-                        <select
-                          className="h-10 w-full rounded-lg border bg-card px-2 text-base"
-                          onChange={(event) =>
-                            onItemChange(line.id, event.target.value)
-                          }
+                        <ComboSelect
+                          emptyText="No items found."
+                          onChange={(value) => onItemChange(line.id, value)}
+                          options={itemOptions}
+                          placeholder="Select item"
+                          searchPlaceholder="Search items..."
                           value={line.itemId}
-                        >
-                          <option value="">Select item</option>
-                          {items.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                        />
+                      </div>
 
                       <label className="space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">
