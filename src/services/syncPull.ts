@@ -24,6 +24,7 @@ const NUMBER_FIELDS = new Set([
   'buyingRate',
   'quantity',
   'sellingPrice',
+  'deliveryCharge',
   'totalAmount',
   'unitPrice',
   'subtotal',

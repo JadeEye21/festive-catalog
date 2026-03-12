@@ -238,10 +238,15 @@ export function useInvoices() {
           (invoice) => invoice.invoiceNumber,
         )
         const invoiceNumber = generateNextInvoiceNumber(existingNumbers, date)
-        const totalAmount = normalizedLines.reduce(
+        const lineItemsTotal = normalizedLines.reduce(
           (sum, line) => sum + line.quantity * line.unitPrice,
           0,
         )
+        const deliveryCharge = Math.max(
+          Math.round(input.invoice.deliveryCharge ?? 0),
+          0,
+        )
+        const totalAmount = lineItemsTotal + deliveryCharge
         const invoiceId = crypto.randomUUID()
         const createdAt = new Date().toISOString()
 
@@ -253,6 +258,7 @@ export function useInvoices() {
           specialRequest: input.invoice.specialRequest?.trim() || undefined,
           date,
           paymentMethod: input.invoice.paymentMethod,
+          deliveryCharge: deliveryCharge || undefined,
           totalAmount,
           createdAt,
         }

@@ -77,6 +77,7 @@ export const TABLE_CONFIGS: Record<
       'specialRequest',
       'date',
       'paymentMethod',
+      'deliveryCharge',
       'totalAmount',
       'createdAt',
       '_deleted',

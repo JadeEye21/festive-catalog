@@ -73,6 +73,7 @@ export interface Invoice extends SoftDeletable {
   specialRequest?: string
   date: ISODateString
   paymentMethod: PaymentMethod
+  deliveryCharge?: number
   totalAmount: number
   createdAt: ISODateString
 }
@@ -83,6 +84,7 @@ export interface InvoiceInput {
   specialRequest?: string
   date?: ISODateString
   paymentMethod: PaymentMethod
+  deliveryCharge?: number
 }
 
 export type CostMethod = 'WEIGHTED_AVG'
