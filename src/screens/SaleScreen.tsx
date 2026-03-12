@@ -71,6 +71,7 @@ export function SaleScreen() {
     latestSellingPriceByItemPack,
     normalizePackLabel,
     priceKey,
+    getWeightNormalizedPrice,
     isLoading: isPricesLoading,
   } = useSellingPrices()
   const { createInvoice } = useInvoices()
@@ -129,17 +130,22 @@ export function SaleScreen() {
     weightValue: string,
     weightUnit: WeightUnit,
   ) => {
-    const normalizedWeight = normalizePackLabel(
-      toWeightLabel(weightValue, weightUnit),
-    )
-    const byPack =
-      normalizedWeight &&
-      latestSellingPriceByItemPack.get(priceKey(itemId, normalizedWeight))
-        ?.sellingPrice
+    const weightLabel = toWeightLabel(weightValue, weightUnit)
+    const normalizedWeight = normalizePackLabel(weightLabel)
+    if (normalizedWeight) {
+      const exactMatch = latestSellingPriceByItemPack.get(
+        priceKey(itemId, normalizedWeight),
+      )
+      if (exactMatch) return exactMatch.sellingPrice
+    }
+
+    const normalized = getWeightNormalizedPrice(itemId, weightLabel)
+    if (normalized !== null) return normalized
+
     const itemDefault = latestSellingPriceByItemPack.get(
       priceKey(itemId),
     )?.sellingPrice
-    return byPack ?? itemDefault ?? 0
+    return itemDefault ?? 0
   }
 
   const stockByItemWeight = useMemo(() => {
