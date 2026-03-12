@@ -35,3 +35,4 @@ android/captures
 e2e-screenshots
 playwright-report
 test-results
+tests/screenshots
