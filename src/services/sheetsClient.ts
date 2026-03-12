@@ -180,7 +180,7 @@ export async function protectHeaderRows(
 ): Promise<void> {
   if (sheetIds.length === 0) return
 
-  const { spreadsheetId } = ensureCredentials()
+  const { credentials, spreadsheetId } = ensureCredentials()
   const url = `${SHEETS_BASE}/${spreadsheetId}:batchUpdate`
 
   const requests = sheetIds.map(({ sheetId, title }) => ({
@@ -193,6 +193,9 @@ export async function protectHeaderRows(
         },
         description: `Protected header row for ${title}`,
         warningOnly: false,
+        editors: {
+          users: [credentials.client_email],
+        },
       },
     },
   }))
