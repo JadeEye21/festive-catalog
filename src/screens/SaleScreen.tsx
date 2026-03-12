@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { InvoiceBillTemplate } from '@/components/invoice/InvoiceBillTemplate'
 import {
   ConfirmDialog,
   EmptyState,
@@ -14,7 +15,8 @@ import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
 import { useItems } from '@/hooks/useItems'
 import { useSellingPrices } from '@/hooks/useSellingPrices'
-import type { PaymentMethod } from '@/types/models'
+import { generateInvoiceImage, shareInvoiceImage } from '@/lib/invoiceImage'
+import type { Invoice, InvoiceLine, PaymentMethod } from '@/types/models'
 
 type WeightUnit = 'none' | 'kg' | 'gms'
 
@@ -101,9 +103,15 @@ export function SaleScreen() {
   const [specialRequest, setSpecialRequest] = useState('')
   const [paymentMode, setPaymentMode] = useState<PaymentMethod>('UPI')
   const [deliveryCharge, setDeliveryCharge] = useState('')
+  const [generateBill, setGenerateBill] = useState(false)
   const [lines, setLines] = useState<SaleLineDraft[]>([createEmptyLine()])
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isSavingInvoice, setIsSavingInvoice] = useState(false)
+  const [createdInvoiceForBill, setCreatedInvoiceForBill] = useState<{
+    invoice: Invoice
+    lines: Array<InvoiceLine & { itemName: string }>
+  } | null>(null)
+  const billRef = useRef<HTMLDivElement>(null)
 
   const itemOptions = useMemo(
     () => items.map((item) => ({ value: item.id, label: item.name })),
@@ -426,7 +434,21 @@ export function SaleScreen() {
 
       showToast(`Invoice ${created.invoice.invoiceNumber} created.`, 'success')
       setIsConfirmOpen(false)
-      resetForm()
+
+      if (generateBill) {
+        const itemIds = [...new Set(created.lines.map((l) => l.itemId))]
+        const allItems = await db.items.where('id').anyOf(itemIds).toArray()
+        const itemMap = new Map(allItems.map((i) => [i.id, i]))
+        setCreatedInvoiceForBill({
+          invoice: created.invoice,
+          lines: created.lines.map((l) => ({
+            ...l,
+            itemName: itemMap.get(l.itemId)?.name ?? 'Unknown',
+          })),
+        })
+      } else {
+        resetForm()
+      }
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Could not create invoice.'
@@ -435,6 +457,37 @@ export function SaleScreen() {
       setIsSavingInvoice(false)
     }
   }
+
+  const handleShareBill = useCallback(async () => {
+    if (!billRef.current || !createdInvoiceForBill) return
+
+    setIsSavingInvoice(true)
+    try {
+      const blob = await generateInvoiceImage(billRef.current)
+      const result = await shareInvoiceImage(
+        blob,
+        createdInvoiceForBill.invoice.invoiceNumber,
+      )
+      showToast(
+        result === 'shared' ? 'Invoice shared.' : 'Invoice image downloaded.',
+        'success',
+      )
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return
+      showToast('Could not share invoice.', 'error')
+    } finally {
+      setIsSavingInvoice(false)
+      setCreatedInvoiceForBill(null)
+      resetForm()
+    }
+  }, [createdInvoiceForBill, showToast])
+
+  useEffect(() => {
+    if (createdInvoiceForBill && billRef.current) {
+      const timer = setTimeout(() => void handleShareBill(), 100)
+      return () => clearTimeout(timer)
+    }
+  }, [createdInvoiceForBill, handleShareBill])
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('en-IN', {
@@ -749,17 +802,30 @@ export function SaleScreen() {
         )}
       </section>
 
-      <div className="flex justify-end gap-2">
-        <Button onClick={validateInvoiceUi} type="button" variant="outline">
-          Validate
-        </Button>
-        <Button
-          disabled={isSavingInvoice}
-          onClick={openGenerateConfirmation}
-          type="button"
-        >
-          {isSavingInvoice ? 'Generating...' : 'Generate Invoice'}
-        </Button>
+      <div className="space-y-3">
+        <label className="flex items-center gap-2.5">
+          <input
+            checked={generateBill}
+            className="size-5 accent-emerald-600"
+            onChange={(event) => setGenerateBill(event.target.checked)}
+            type="checkbox"
+          />
+          <span className="text-sm font-medium text-foreground">
+            Generate bill for sharing
+          </span>
+        </label>
+        <div className="flex justify-end gap-2">
+          <Button onClick={validateInvoiceUi} type="button" variant="outline">
+            Validate
+          </Button>
+          <Button
+            disabled={isSavingInvoice}
+            onClick={openGenerateConfirmation}
+            type="button"
+          >
+            {isSavingInvoice ? 'Generating...' : 'Generate Invoice'}
+          </Button>
+        </div>
       </div>
 
       <ConfirmDialog
@@ -777,6 +843,19 @@ export function SaleScreen() {
         open={isConfirmOpen}
         title="Confirm Invoice"
       />
+
+      {createdInvoiceForBill ? (
+        <div
+          aria-hidden
+          style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}
+        >
+          <InvoiceBillTemplate
+            ref={billRef}
+            invoice={createdInvoiceForBill.invoice}
+            lines={createdInvoiceForBill.lines}
+          />
+        </div>
+      ) : null}
     </section>
   )
 }
