@@ -55,12 +55,13 @@ export async function readSheet(sheetName: string): Promise<string[][]> {
 export async function appendRows(
   sheetName: string,
   rows: string[][],
+  inputOption: 'RAW' | 'USER_ENTERED' = 'RAW',
 ): Promise<number> {
   if (rows.length === 0) return 0
 
   const { spreadsheetId } = ensureCredentials()
   const range = encodeURIComponent(sheetName)
-  const url = `${SHEETS_BASE}/${spreadsheetId}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`
+  const url = `${SHEETS_BASE}/${spreadsheetId}/values/${range}:append?valueInputOption=${inputOption}&insertDataOption=INSERT_ROWS`
 
   const response = await authFetch(url, {
     method: 'POST',
