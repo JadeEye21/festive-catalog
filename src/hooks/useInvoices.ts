@@ -218,7 +218,7 @@ export function useInvoices() {
 
     return db.transaction(
       'rw',
-      [db.invoices, db.invoiceLines, db.items, db.stockEntries],
+      [db.invoices, db.invoiceLines, db.items, db.stockEntries, db.syncQueue],
       async (): Promise<CreatedInvoice> => {
         const [stockEntries, existingInvoiceLines] = await Promise.all([
           db.stockEntries.toArray(),
