@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 
 import { db } from '@/db/database'
 import { logSyncChange } from '@/db/syncQueue'
+import { findDuplicateItem } from '@/lib/dedup'
 import { generateSearchAliases } from '@/lib/searchAliases'
 import type { Item, ItemInput } from '@/types/models'
 
@@ -21,11 +22,19 @@ export function useItems() {
     const name = input.name.trim()
     const unit = input.unit?.trim() || 'flexible'
     const photoDataUrl = input.photoDataUrl?.trim() || undefined
+    const aliases = generateSearchAliases(name, input.aliases ?? [])
+
+    const duplicate = await findDuplicateItem(name, aliases)
+    if (duplicate) {
+      throw new Error(
+        `Item "${name}" already exists (matches "${duplicate}"). Use edit instead.`,
+      )
+    }
 
     const item: Item = {
       id: crypto.randomUUID(),
       name,
-      aliases: generateSearchAliases(name, input.aliases ?? []),
+      aliases,
       category: input.category?.trim() || undefined,
       unit,
       photoDataUrl,

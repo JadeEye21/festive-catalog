@@ -1,5 +1,6 @@
 import { db } from '@/db/database'
 import { type SyncTableName } from '@/db/syncQueue'
+import { findDuplicateItem } from '@/lib/dedup'
 import { generateSearchAliases } from '@/lib/searchAliases'
 import { getSheetNames, readSheet, writeRows } from '@/services/sheetsClient'
 import { TABLE_CONFIGS } from '@/services/syncPush'
@@ -221,6 +222,19 @@ async function pullTable(
       const local = await table.get(recordId)
 
       if (!local) {
+        if (tableName === 'items' && filled.name) {
+          const aliases = (filled.aliases as string[]) ?? []
+          const dup = await findDuplicateItem(
+            filled.name as string,
+            aliases,
+            recordId,
+          )
+          if (dup) {
+            result.skipped++
+            continue
+          }
+        }
+
         await table.add(filled)
         result.inserted++
         if (wasAutoFilled) {
