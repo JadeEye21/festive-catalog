@@ -1,7 +1,9 @@
 import {
   appendRows,
   createSheet,
-  getSheetNames,
+  getProtectedRanges,
+  getSheets,
+  protectHeaderRows,
   readSheet,
 } from '@/services/sheetsClient'
 
@@ -118,12 +120,13 @@ const SUMMARY_ROWS: string[][] = [
 export async function ensureSpreadsheetSetup(): Promise<{
   tabsCreated: string[]
   summaryCreated: boolean
+  headersProtected: number
 }> {
-  const existing = await getSheetNames()
+  const existingNames = new Set((await getSheets()).map((s) => s.title))
   const tabsCreated: string[] = []
 
   for (const tab of DATA_TABS) {
-    if (existing.includes(tab.name)) {
+    if (existingNames.has(tab.name)) {
       const rows = await readSheet(tab.name)
       if (rows.length === 0) {
         await appendRows(tab.name, [tab.headers])
@@ -138,10 +141,32 @@ export async function ensureSpreadsheetSetup(): Promise<{
 
   let summaryCreated = false
 
-  if (!existing.includes('Summary')) {
+  if (!existingNames.has('Summary')) {
     await createSheet('Summary')
     await appendRows('Summary', SUMMARY_ROWS, 'USER_ENTERED')
     summaryCreated = true
+  }
+
+  const allSheets = await getSheets()
+  const dataTabNames = new Set(DATA_TABS.map((t) => t.name))
+  const sheetsToProtect: Array<{ sheetId: number; title: string }> = []
+
+  for (const sheet of allSheets) {
+    if (!dataTabNames.has(sheet.title)) continue
+    const existing = await getProtectedRanges(sheet.sheetId)
+    const hasHeaderProtection = existing.some(
+      (pr) => pr.startRowIndex === 0 && pr.endRowIndex === 1,
+    )
+    if (!hasHeaderProtection) {
+      sheetsToProtect.push(sheet)
+    }
+  }
+
+  if (sheetsToProtect.length > 0) {
+    await protectHeaderRows(sheetsToProtect)
+    console.log(
+      `[sheetsSetup] Protected headers on: ${sheetsToProtect.map((s) => s.title).join(', ')}`,
+    )
   }
 
   if (tabsCreated.length > 0 || summaryCreated) {
@@ -150,5 +175,9 @@ export async function ensureSpreadsheetSetup(): Promise<{
     )
   }
 
-  return { tabsCreated, summaryCreated }
+  return {
+    tabsCreated,
+    summaryCreated,
+    headersProtected: sheetsToProtect.length,
+  }
 }
