@@ -21,7 +21,7 @@ import type {
   StockEntry,
 } from '@/types/models'
 
-const TABLE_CONFIGS: Record<
+export const TABLE_CONFIGS: Record<
   SyncTableName,
   { sheetName: string; columns: string[] }
 > = {
