@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { db } from '@/db/database'
 import { getSyncConfig } from '@/services/googleAuth'
+import { ensureSpreadsheetSetup } from '@/services/sheetsSetup'
 import { pullSync } from '@/services/syncPull'
 import { pushSync } from '@/services/syncPush'
 
@@ -43,6 +44,7 @@ export function useSync() {
     setLastError(null)
 
     try {
+      await ensureSpreadsheetSetup()
       const pushResult = await pushSync()
       const pullResult = await pullSync()
 
