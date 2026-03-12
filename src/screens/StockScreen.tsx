@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, Scissors } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import {
   EmptyState,
@@ -900,6 +901,18 @@ export function StockScreen() {
                               <p className="mt-1 text-muted-foreground">
                                 Notes: {entry.notes}
                               </p>
+                            ) : null}
+                            {entry.packLabel &&
+                            /\d+\s*(kg|g|gm|gms)/i.test(entry.packLabel) ? (
+                              <div className="mt-1.5">
+                                <Link
+                                  className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                  to={`/stock/split/${entry.id}`}
+                                >
+                                  <Scissors className="size-3" />
+                                  Split
+                                </Link>
+                              </div>
                             ) : null}
                           </li>
                         ))}

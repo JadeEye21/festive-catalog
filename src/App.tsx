@@ -10,6 +10,7 @@ import { NotFoundScreen } from '@/screens/NotFoundScreen'
 import { PricesScreen } from '@/screens/PricesScreen'
 import { SaleScreen } from '@/screens/SaleScreen'
 import { SettingsScreen } from '@/screens/SettingsScreen'
+import { SplitStockScreen } from '@/screens/SplitStockScreen'
 import { StockScreen } from '@/screens/StockScreen'
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
         <Route element={<AppShell />} path="/">
           <Route element={<HomeScreen />} index />
           <Route element={<StockScreen />} path="stock" />
+          <Route element={<SplitStockScreen />} path="stock/split/:entryId" />
           <Route element={<PricesScreen />} path="prices" />
           <Route element={<SaleScreen />} path="sale" />
           <Route element={<CatalogScreen />} path="catalog" />
