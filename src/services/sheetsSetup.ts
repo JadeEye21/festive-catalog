@@ -89,7 +89,7 @@ const SUMMARY_ROWS: string[][] = [
   ['Total catalog items', '=COUNTA(Items!A:A)-1'],
   [
     'Active items (not deleted)',
-    '=COUNTIF(Items!H:H,"<>true")-IF(Items!H1="_deleted",1,0)',
+    '=COUNTA(Items!A:A)-1-COUNTIF(Items!H:H,"true")',
   ],
   ['Total stock entries', '=COUNTA(StockEntries!A:A)-1'],
   ['Stock investment', '=SUMPRODUCT((StockEntries!C2:C)*(StockEntries!D2:D))'],
