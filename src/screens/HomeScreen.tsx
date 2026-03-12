@@ -430,7 +430,7 @@ export function HomeScreen() {
 
       <section className="rounded-xl border bg-card p-3 shadow-sm">
         <h2 className="text-lg font-semibold text-foreground">Quick actions</h2>
-        <div className="mt-3 grid grid-cols-3 gap-1.5">
+        <div className="mt-3 grid grid-cols-4 gap-1.5">
           <Link
             className={buttonVariants({
               size: 'sm',
@@ -458,7 +458,17 @@ export function HomeScreen() {
             })}
             to="/prices"
           >
-            Update Prices
+            Prices
+          </Link>
+          <Link
+            className={buttonVariants({
+              size: 'sm',
+              variant: 'outline',
+              className: 'h-10 px-1.5 text-xs sm:h-12 sm:px-3 sm:text-sm',
+            })}
+            to="/invoices"
+          >
+            Invoices
           </Link>
         </div>
       </section>

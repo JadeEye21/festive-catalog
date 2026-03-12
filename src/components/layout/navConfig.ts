@@ -1,5 +1,6 @@
 import {
   CircleDollarSign,
+  FileText,
   Grid2X2,
   House,
   Package,
@@ -12,6 +13,7 @@ export interface NavItem {
   label: string
   icon: ComponentType<{ className?: string }>
   isPrimary?: boolean
+  sidebarOnly?: boolean
 }
 
 export const navItems: NavItem[] = [
@@ -20,4 +22,5 @@ export const navItems: NavItem[] = [
   { to: '/sale', label: 'New Sale', icon: ReceiptIndianRupee, isPrimary: true },
   { to: '/prices', label: 'Prices', icon: CircleDollarSign },
   { to: '/catalog', label: 'Catalog', icon: Grid2X2 },
+  { to: '/invoices', label: 'Invoices', icon: FileText, sidebarOnly: true },
 ]

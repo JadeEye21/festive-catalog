@@ -4,6 +4,8 @@ import { AppShell } from '@/components/layout/AppShell'
 import { ToastProvider } from '@/components/shared/ToastNotification'
 import { CatalogScreen } from '@/screens/CatalogScreen'
 import { HomeScreen } from '@/screens/HomeScreen'
+import { InvoiceDetailScreen } from '@/screens/InvoiceDetailScreen'
+import { InvoicesScreen } from '@/screens/InvoicesScreen'
 import { NotFoundScreen } from '@/screens/NotFoundScreen'
 import { PricesScreen } from '@/screens/PricesScreen'
 import { SaleScreen } from '@/screens/SaleScreen'
@@ -20,6 +22,8 @@ function App() {
           <Route element={<PricesScreen />} path="prices" />
           <Route element={<SaleScreen />} path="sale" />
           <Route element={<CatalogScreen />} path="catalog" />
+          <Route element={<InvoicesScreen />} path="invoices" />
+          <Route element={<InvoiceDetailScreen />} path="invoices/:id" />
           <Route element={<SettingsScreen />} path="settings" />
         </Route>
         <Route element={<Navigate replace to="/" />} path="/home" />
