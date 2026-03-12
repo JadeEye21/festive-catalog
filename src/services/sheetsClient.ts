@@ -180,10 +180,10 @@ export async function protectHeaderRows(
 ): Promise<void> {
   if (sheetIds.length === 0) return
 
-  const { credentials, spreadsheetId } = ensureCredentials()
+  const { spreadsheetId } = ensureCredentials()
   const url = `${SHEETS_BASE}/${spreadsheetId}:batchUpdate`
 
-  const requests = sheetIds.map(({ sheetId, title }) => ({
+  const requests = sheetIds.map(({ sheetId }) => ({
     addProtectedRange: {
       protectedRange: {
         range: {
@@ -191,11 +191,8 @@ export async function protectHeaderRows(
           startRowIndex: 0,
           endRowIndex: 1,
         },
-        description: `Protected header row for ${title}`,
-        warningOnly: false,
-        editors: {
-          users: [credentials.client_email],
-        },
+        description: `Do not edit headers — managed by Ruchkar Udyog app`,
+        warningOnly: true,
       },
     },
   }))
