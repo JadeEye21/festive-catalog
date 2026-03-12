@@ -1,5 +1,6 @@
 import { db } from '@/db/database'
-import { type SyncTableName } from '@/db/syncQueue'
+import { logSyncChange, type SyncTableName } from '@/db/syncQueue'
+import { generateSearchAliases } from '@/lib/searchAliases'
 import { getSheetNames, readSheet } from '@/services/sheetsClient'
 
 const SHEET_TO_TABLE: Record<string, SyncTableName> = {
@@ -93,10 +94,92 @@ function isRemoteNewer(
   return remoteTs > localTs
 }
 
+function autoFillRecord(
+  tableName: SyncTableName,
+  record: Record<string, unknown>,
+): { filled: Record<string, unknown>; wasAutoFilled: boolean } {
+  let wasAutoFilled = false
+  const now = new Date().toISOString()
+
+  if (!record.id) {
+    record.id = crypto.randomUUID()
+    wasAutoFilled = true
+  }
+
+  if (tableName === 'items') {
+    if (!record.createdAt) {
+      record.createdAt = now
+      wasAutoFilled = true
+    }
+    if (!record.updatedAt) {
+      record.updatedAt = now
+      wasAutoFilled = true
+    }
+    if (!record.unit) {
+      record.unit = 'flexible'
+      wasAutoFilled = true
+    }
+    if (
+      !record.aliases ||
+      (Array.isArray(record.aliases) && record.aliases.length === 0)
+    ) {
+      const name = (record.name as string) ?? ''
+      record.aliases = name ? generateSearchAliases(name, []) : []
+      wasAutoFilled = true
+    }
+  }
+
+  if (tableName === 'stockEntries') {
+    if (!record.dateAdded) {
+      record.dateAdded = now
+      wasAutoFilled = true
+    }
+  }
+
+  if (tableName === 'sellingPrices') {
+    if (!record.effectiveFrom) {
+      record.effectiveFrom = now
+      wasAutoFilled = true
+    }
+  }
+
+  if (tableName === 'invoices') {
+    if (!record.date) {
+      record.date = now
+      wasAutoFilled = true
+    }
+    if (!record.createdAt) {
+      record.createdAt = now
+      wasAutoFilled = true
+    }
+    if (!record.paymentMethod) {
+      record.paymentMethod = 'CASH'
+      wasAutoFilled = true
+    }
+  }
+
+  return { filled: record, wasAutoFilled }
+}
+
+function hasMinimumData(
+  tableName: SyncTableName,
+  record: Record<string, unknown>,
+): boolean {
+  if (tableName === 'items') return !!record.name
+  if (tableName === 'stockEntries')
+    return !!record.itemId && !!record.buyingRate && !!record.quantity
+  if (tableName === 'sellingPrices')
+    return !!record.itemId && record.sellingPrice !== undefined
+  if (tableName === 'invoices') return !!record.customerName
+  if (tableName === 'invoiceLines') return !!record.invoiceId && !!record.itemId
+  return false
+}
+
 interface PullTableResult {
   inserted: number
   updated: number
   skipped: number
+  autoFilled: number
   errors: string[]
 }
 
@@ -108,6 +191,7 @@ async function pullTable(
     inserted: 0,
     updated: 0,
     skipped: 0,
+    autoFilled: 0,
     errors: [],
   }
 
@@ -116,34 +200,36 @@ async function pullTable(
 
   const headerRow = rows[0]
   const headerIndexes = getHeaderIndexes(headerRow)
-  const idIndex = headerIndexes.get('id')
-
-  if (idIndex === undefined) {
-    result.errors.push(`${sheetName}: no 'id' column found in header`)
-    return result
-  }
 
   const tsField = TIMESTAMP_FIELDS[tableName]
   const table = db.table(tableName)
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i]
-    const recordId = row[idIndex]?.trim()
-    if (!recordId) continue
+    const isEmptyRow = row.every((cell) => !cell?.trim())
+    if (isEmptyRow) continue
 
     try {
       const remote = rowToRecord(row, headerIndexes)
-      remote.id = recordId
+
+      if (!hasMinimumData(tableName, remote)) continue
+
+      const { filled, wasAutoFilled } = autoFillRecord(tableName, remote)
+      const recordId = filled.id as string
 
       const local = await table.get(recordId)
 
       if (!local) {
-        await table.add(remote)
+        await table.add(filled)
         result.inserted++
+        if (wasAutoFilled) {
+          await logSyncChange(tableName, recordId, 'create')
+          result.autoFilled++
+        }
       } else if (
-        isRemoteNewer(local as Record<string, unknown>, remote, tsField)
+        isRemoteNewer(local as Record<string, unknown>, filled, tsField)
       ) {
-        await table.update(recordId, remote)
+        await table.update(recordId, filled)
         result.updated++
       } else {
         result.skipped++
@@ -162,6 +248,7 @@ export interface PullSyncResult {
   totalInserted: number
   totalUpdated: number
   totalSkipped: number
+  totalAutoFilled: number
   totalErrors: number
 }
 
@@ -171,6 +258,7 @@ export async function pullSync(): Promise<PullSyncResult> {
   let totalInserted = 0
   let totalUpdated = 0
   let totalSkipped = 0
+  let totalAutoFilled = 0
   let totalErrors = 0
 
   for (const sheetName of existingSheets) {
@@ -183,6 +271,7 @@ export async function pullSync(): Promise<PullSyncResult> {
       totalInserted += result.inserted
       totalUpdated += result.updated
       totalSkipped += result.skipped
+      totalAutoFilled += result.autoFilled
       totalErrors += result.errors.length
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error'
@@ -190,6 +279,7 @@ export async function pullSync(): Promise<PullSyncResult> {
         inserted: 0,
         updated: 0,
         skipped: 0,
+        autoFilled: 0,
         errors: [message],
       }
       totalErrors++
@@ -197,8 +287,15 @@ export async function pullSync(): Promise<PullSyncResult> {
   }
 
   console.log(
-    `[pullSync] Inserted ${totalInserted}, updated ${totalUpdated}, skipped ${totalSkipped}, errors ${totalErrors}.`,
+    `[pullSync] Inserted ${totalInserted} (${totalAutoFilled} auto-filled), updated ${totalUpdated}, skipped ${totalSkipped}, errors ${totalErrors}.`,
   )
 
-  return { tables, totalInserted, totalUpdated, totalSkipped, totalErrors }
+  return {
+    tables,
+    totalInserted,
+    totalUpdated,
+    totalSkipped,
+    totalAutoFilled,
+    totalErrors,
+  }
 }
