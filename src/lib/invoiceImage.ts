@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
 import { toJpeg } from 'html-to-image'
 
 export async function generateInvoiceImage(
@@ -13,13 +16,45 @@ export async function generateInvoiceImage(
   return response.blob()
 }
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      const result = reader.result as string
+      resolve(result.split(',')[1])
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
+  })
+}
+
 export async function shareInvoiceImage(
   blob: Blob,
   invoiceNumber: string,
 ): Promise<'shared' | 'downloaded'> {
   const fileName = `${invoiceNumber}.jpg`
-  const file = new File([blob], fileName, { type: 'image/jpeg' })
 
+  if (Capacitor.isNativePlatform()) {
+    const base64Data = await blobToBase64(blob)
+
+    const writeResult = await Filesystem.writeFile({
+      path: fileName,
+      data: base64Data,
+      directory: Directory.Cache,
+    })
+
+    const canShareResult = await Share.canShare()
+    if (canShareResult.value) {
+      await Share.share({
+        title: invoiceNumber,
+        files: [writeResult.uri],
+        dialogTitle: 'Share Invoice',
+      })
+      return 'shared'
+    }
+  }
+
+  const file = new File([blob], fileName, { type: 'image/jpeg' })
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     await navigator.share({
       files: [file],

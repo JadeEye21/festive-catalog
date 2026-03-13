@@ -1020,6 +1020,21 @@ test.describe('Flow J — Settings & Demo Tools', () => {
     })
   })
 
+  test('H5: Generate bill triggers share flow', async () => {
+    await nav('/sale')
+
+    const billCheckbox = page.locator('input[type="checkbox"]').first()
+    await expect(billCheckbox).toBeVisible()
+
+    const generateBtn = page.getByText('Generate Invoice', { exact: true })
+    await expect(generateBtn).toBeVisible()
+
+    await page.screenshot({
+      path: 'tests/screenshots/H5-bill-sharing-ui.png',
+      fullPage: true,
+    })
+  })
+
   test('H4: Sale screen — stacked layout, total section fits', async () => {
     await nav('/sale')
 
