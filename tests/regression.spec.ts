@@ -1020,6 +1020,28 @@ test.describe('Flow J — Settings & Demo Tools', () => {
     })
   })
 
+  test('H4: Sale screen — stacked layout, total section fits', async () => {
+    await nav('/sale')
+
+    const customerInput = page.locator('input[placeholder="Customer name"]')
+    await expect(customerInput).toBeVisible()
+    await page.screenshot({
+      path: 'tests/screenshots/H4-sale-customer.png',
+      fullPage: true,
+    })
+
+    const totalLabel = page.getByText('Total').first()
+    await expect(totalLabel).toBeVisible()
+    const totalBox = await totalLabel.boundingBox()
+    expect(totalBox).toBeTruthy()
+    expect(totalBox!.x).toBeGreaterThanOrEqual(0)
+
+    await page.screenshot({
+      path: 'tests/screenshots/H4-sale-total.png',
+      fullPage: true,
+    })
+  })
+
   test('H3: Stock screen — item name truncation & search expand', async () => {
     await nav('/stock')
 
