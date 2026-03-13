@@ -2,6 +2,38 @@
 
 All notable changes to Ruchkar Udyog are documented in this file.
 
+## [2.2.1] — 2026-03-13
+
+### Fixed
+
+- **Bill sharing crash**: Upgraded Kotlin to 2.1.0 to resolve `NoClassDefFoundError` (`SpillingKt`) in Capacitor Filesystem/Share plugins caused by version mismatch
+- **Supplier name input**: Replaced `<datalist>` (broken on Android WebView — hijacked into selection-only picker) with filtered suggestion chips allowing free-text input
+- **Stock screen redundancy**: ItemSelector list hidden when item is pre-selected via card tap; shows compact selected-item bar with "Change" button instead
+
+### Changed
+
+- **Bill image quality**: Canvas image generation now renders at 3x resolution with JPEG 95% quality for sharp text on all screens
+- **Native share flow restored**: Invoice sharing uses Capacitor `Filesystem.writeFile` → `Share.share` for native Android share sheet (was temporarily a preview modal workaround)
+- **App icon**: Navy blue R-arrow (#1E3A5F) on white background, replacing default Android robot icon. All 5 density buckets generated.
+
+## [2.1.0] — 2026-03-13
+
+### Fixed
+
+- **H1**: Global typography — reduced banner/title fonts, landscape nav, truncation safety
+- **H2**: Home Dashboard — Quick Actions button spacing + landscape sidebar overflow
+- **H3**: Stock Screen — item card overflow fix + search/filter expand animation
+- **H4**: New Sale Screen — full layout rework (stacked mobile layout, total section overflow)
+- **H5**: Bill sharing — Canvas 2D image generation replacing html-to-image (memory crashes)
+- **H6**: Prices Screen — collapse denominations by default, reduce secondary font
+- **H7**: Catalog Screen — name priority layout + icon-only edit/delete buttons
+- **Sidebar navigation**: Fixed overflow in landscape mode with scrollable nav items
+
+### Changed
+
+- Currency formatting: removes decimals for 5+ digit values on Sale screen
+- SearchBar component: added onFocus/onBlur props for dynamic UI behavior
+
 ## [2.0.0] — 2026-03-13
 
 ### Added
