@@ -31,7 +31,7 @@ export function SidebarNav({
       aria-label="Primary navigation"
       className="sticky top-6 h-[calc(100vh-3rem)]"
     >
-      <div className="h-full rounded-xl border bg-card p-3 shadow-sm">
+      <div className="flex h-full flex-col rounded-xl border bg-card p-3 shadow-sm">
         <div className="mb-4">
           <button
             className={cn(
@@ -69,12 +69,7 @@ export function SidebarNav({
             )}
           </button>
         </div>
-        <ul
-          className={cn(
-            'flex h-[calc(100%-4rem)] flex-col gap-3',
-            collapsed ? 'justify-start' : 'justify-start',
-          )}
-        >
+        <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
             const active = isPathActive(location.pathname, to)
 

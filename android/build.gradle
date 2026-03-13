@@ -7,8 +7,8 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
-        classpath 'com.google.gms:google-services:4.4.4'
+        classpath 'com.android.tools.build:gradle:8.6.1'
+        classpath 'com.google.gms:google-services:4.4.0'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -24,9 +24,12 @@ allprojects {
     }
 
     // Fix for "Duplicate class found in modules kotlin-stdlib"
+    // Only force version for standard libraries, avoiding internal build tools
     configurations.all {
         resolutionStrategy.eachDependency { DependencyResolveDetails details ->
-            if (details.requested.group == 'org.jetbrains.kotlin') {
+            if (details.requested.group == 'org.jetbrains.kotlin' && 
+                (details.requested.name.startsWith('kotlin-stdlib') || 
+                 details.requested.name.startsWith('kotlin-reflect'))) {
                 details.useVersion "1.8.22"
             }
         }

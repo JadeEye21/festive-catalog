@@ -8,6 +8,8 @@ interface SearchBarProps {
   placeholder?: string
   className?: string
   disabled?: boolean
+  onFocus?: () => void
+  onBlur?: () => void
 }
 
 export function SearchBar({
@@ -16,6 +18,8 @@ export function SearchBar({
   placeholder = 'Search items...',
   className,
   disabled = false,
+  onFocus,
+  onBlur,
 }: SearchBarProps) {
   return (
     <div
@@ -27,9 +31,11 @@ export function SearchBar({
       <Search className="size-5 text-muted-foreground" />
       <input
         aria-label="Search items"
-        className="w-full border-0 bg-transparent text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        className="w-full border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         disabled={disabled}
+        onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
+        onFocus={onFocus}
         placeholder={placeholder}
         type="text"
         value={value}

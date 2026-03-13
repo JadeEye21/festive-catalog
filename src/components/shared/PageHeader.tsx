@@ -25,11 +25,11 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+        <h1 className="text-xl font-bold text-foreground">{title}</h1>
         {subtitle ? (
           <p
             className={cn(
-              'mt-1 text-sm text-muted-foreground',
+              'mt-0.5 line-clamp-2 text-xs text-muted-foreground',
               subtitleClassName,
             )}
           >

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Search } from 'lucide-react'
+import { ChevronDown, ChevronUp, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import {
@@ -63,6 +63,7 @@ export function PricesScreen() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [sortBy, setSortBy] = useState<PriceSortOption>('name')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set())
 
   const { results: searchedItems } = useSearch(items, query, 250)
 
@@ -360,33 +361,60 @@ export function PricesScreen() {
                 className="rounded-xl border bg-card p-3 shadow-sm"
                 key={card.itemId}
               >
-                <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-2">
+                <div className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2">
                   <div>
                     {card.photoDataUrl ? (
                       <img
                         alt={`${card.itemName} item`}
-                        className="size-[56px] rounded-lg border object-cover"
+                        className="size-[44px] rounded-lg border object-cover"
                         decoding="async"
                         loading="lazy"
                         src={card.photoDataUrl}
                       />
                     ) : (
-                      <div className="size-[56px] rounded-lg border bg-muted" />
+                      <div className="size-[44px] rounded-lg border bg-muted" />
                     )}
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="truncate text-xl font-semibold text-foreground">
+                    <h3 className="truncate text-base font-semibold text-foreground">
                       {card.itemName}
                     </h3>
-                    <p className="truncate text-sm text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {card.itemCategory ?? 'Uncategorized'}
+                      {card.rows.length > 1
+                        ? ` · ${card.rows.length} sizes`
+                        : ''}
                     </p>
                   </div>
+
+                  {card.rows.length > 1 ? (
+                    <button
+                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+                      onClick={() =>
+                        setExpandedCards((prev) => {
+                          const next = new Set(prev)
+                          if (next.has(card.itemId)) next.delete(card.itemId)
+                          else next.add(card.itemId)
+                          return next
+                        })
+                      }
+                      type="button"
+                    >
+                      {expandedCards.has(card.itemId) ? (
+                        <ChevronUp className="size-4" />
+                      ) : (
+                        <ChevronDown className="size-4" />
+                      )}
+                    </button>
+                  ) : null}
                 </div>
 
-                <div className="mt-3 space-y-2">
-                  {card.rows.map((row) => {
+                <div className="mt-2 space-y-2">
+                  {(card.rows.length <= 1 || expandedCards.has(card.itemId)
+                    ? card.rows
+                    : card.rows.slice(0, 1)
+                  ).map((row) => {
                     const isSaving = savingRowId === row.id
 
                     const buyKey = priceKey(row.itemId, row.packLabel)
@@ -402,16 +430,16 @@ export function PricesScreen() {
 
                     return (
                       <div key={row.id}>
-                        <div className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-2">
-                          <span className="truncate text-sm font-medium text-muted-foreground">
+                        <div className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-1.5">
+                          <span className="truncate text-xs font-medium text-muted-foreground">
                             {row.packDisplay}
                           </span>
-                          <div className="flex items-center gap-2">
-                            <div className="text-lg font-semibold text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <span className="text-sm font-semibold text-muted-foreground">
                               ₹
-                            </div>
+                            </span>
                             <input
-                              className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-base font-semibold"
+                              className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm font-semibold"
                               enterKeyHint="send"
                               min={0}
                               onChange={(event) =>
@@ -434,26 +462,27 @@ export function PricesScreen() {
                             />
                           </div>
                           <Button
-                            className="h-10 px-3 text-base"
+                            className="h-9 px-2 text-xs"
                             disabled={isSaving}
                             onClick={() => void updatePrice(row)}
+                            size="sm"
                             type="button"
                           >
-                            {isSaving ? '...' : 'Update'}
+                            {isSaving ? '...' : 'Save'}
                           </Button>
                         </div>
                         {buyingPrice ? (
-                          <div className="mt-0.5 pl-[84px] text-xs text-muted-foreground">
+                          <div className="mt-0.5 pl-[64px] text-[10px] text-muted-foreground">
                             Cost ₹{buyingPrice}
                             {margin !== null ? (
                               <span
                                 className={
                                   margin >= 0
-                                    ? ' ml-2 text-emerald-600 dark:text-emerald-400'
-                                    : ' ml-2 text-red-600 dark:text-red-400'
+                                    ? ' ml-1.5 text-emerald-600 dark:text-emerald-400'
+                                    : ' ml-1.5 text-red-600 dark:text-red-400'
                                 }
                               >
-                                · Margin {margin}%
+                                · {margin}%
                               </span>
                             ) : null}
                           </div>
