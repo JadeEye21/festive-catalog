@@ -37,9 +37,14 @@ async function tryNativeShare(
   try {
     const base64Data = await blobToBase64(blob)
 
-    const writeResult = await Filesystem.writeFile({
+    await Filesystem.writeFile({
       path: fileName,
       data: base64Data,
+      directory: Directory.Cache,
+    })
+
+    const uriResult = await Filesystem.getUri({
+      path: fileName,
       directory: Directory.Cache,
     })
 
@@ -48,7 +53,7 @@ async function tryNativeShare(
 
     await Share.share({
       title: invoiceNumber,
-      files: [writeResult.uri],
+      url: uriResult.uri,
       dialogTitle: 'Share Invoice',
     })
     return 'shared'
