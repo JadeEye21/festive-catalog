@@ -3,9 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 
-import { navItems as allNavItems } from './navConfig'
-
-const navItems = allNavItems.filter((item) => !item.sidebarOnly)
+import { bottomNavItems, moreMenuPaths } from './navConfig'
 
 type BottomNavProps = HTMLAttributes<HTMLElement>
 
@@ -17,12 +15,19 @@ export function BottomNav({ className }: BottomNavProps) {
       return location.pathname === '/' || location.pathname === '/home'
     }
 
+    if (to === '/more') {
+      return (
+        location.pathname === '/more' ||
+        moreMenuPaths.some((p) => location.pathname.startsWith(p))
+      )
+    }
+
     return location.pathname.startsWith(to)
   }
 
   const activeIndex = Math.max(
     0,
-    navItems.findIndex((item) => isPathActive(item.to)),
+    bottomNavItems.findIndex((item) => isPathActive(item.to)),
   )
 
   return (
@@ -39,7 +44,7 @@ export function BottomNav({ className }: BottomNavProps) {
             className="pointer-events-none absolute bottom-1.5 left-0 top-1.5 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-transform duration-300 ease-out will-change-transform"
             style={{ transform: `translateX(${activeIndex * 100}%)` }}
           />
-          {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
+          {bottomNavItems.map(({ to, label, icon: Icon, isPrimary }) => {
             const isActive = isPathActive(to)
 
             return (
