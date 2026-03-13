@@ -388,67 +388,64 @@ export function CatalogScreen() {
               className="rounded-xl border bg-card p-3 shadow-sm"
               key={section.category}
             >
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-base font-semibold text-foreground">
+              <div className="mb-1.5 flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-foreground">
                   {getCategoryLabel(section.category)}
                 </h3>
-                <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                  {section.items.length} items
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                  {section.items.length}
                 </span>
               </div>
 
-              <ul className="space-y-2">
+              <ul className="space-y-1.5">
                 {section.items.map((item) => (
                   <li
-                    className="rounded-lg border bg-background p-3"
+                    className="rounded-lg border bg-background p-2"
                     key={item.id}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         {item.photoDataUrl ? (
                           <img
                             alt={`${item.name} photo`}
-                            className="size-12 shrink-0 rounded-md border object-cover"
+                            className="size-9 shrink-0 rounded-md border object-cover"
                             decoding="async"
                             loading="lazy"
                             src={item.photoDataUrl}
                           />
                         ) : (
                           <div
-                            className="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted"
                             aria-hidden
                           >
-                            <Tag className="size-5 text-muted-foreground" />
+                            <Tag className="size-4 text-muted-foreground" />
                           </div>
                         )}
-                        <div className="min-w-0">
-                          <h4 className="truncate text-base font-semibold text-foreground">
-                            {item.name}
-                          </h4>
-                          <p className="mt-1 text-sm text-muted-foreground">
-                            {getCategoryLabel(normalizeCategory(item.category))}
-                          </p>
-                        </div>
+                        <h4 className="min-w-0 truncate text-sm font-semibold text-foreground">
+                          {item.name}
+                        </h4>
                       </div>
 
-                      <div className="flex shrink-0 gap-2">
+                      <div className="flex shrink-0 gap-1.5">
                         <Button
+                          aria-label={`Edit ${item.name}`}
+                          className="size-8"
                           onClick={() => openEditForm(item)}
                           size="sm"
                           type="button"
                           variant="outline"
                         >
-                          <Pencil className="mr-1 size-3.5" />
-                          Edit
+                          <Pencil className="size-3.5" />
                         </Button>
                         <Button
+                          aria-label={`Delete ${item.name}`}
+                          className="size-8"
                           onClick={() => setItemPendingDelete(item)}
                           size="sm"
                           type="button"
                           variant="destructive"
                         >
-                          <Trash2 className="mr-1 size-3.5" />
-                          Delete
+                          <Trash2 className="size-3.5" />
                         </Button>
                       </div>
                     </div>
