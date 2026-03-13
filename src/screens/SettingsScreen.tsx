@@ -1,4 +1,4 @@
-import { Check, CloudOff, Trash2, Upload } from 'lucide-react'
+import { Check, CloudOff, Lock, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 
 import { PageHeader, useToast } from '@/components/shared'
@@ -14,15 +14,110 @@ import {
 } from '@/services/googleAuth'
 import { clearRange, getSheetNames, readSheet } from '@/services/sheetsClient'
 
+const VALID_USERNAME = 'Harshal@21'
+const VALID_PASSWORD = 'Harshal@21'
+
+let settingsUnlocked = false
+
+function useSettingsAuth() {
+  const [unlocked, setUnlocked] = useState(settingsUnlocked)
+
+  const unlock = () => {
+    settingsUnlocked = true
+    setUnlocked(true)
+  }
+
+  return { unlocked, unlock }
+}
+
+function SettingsAuthGate({ onUnlock }: { onUnlock: () => void }) {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+      setError('')
+      onUnlock()
+    } else {
+      setError('Invalid username or password.')
+    }
+  }
+
+  return (
+    <section className="space-y-4 pb-4">
+      <PageHeader
+        title="Settings"
+        subtitle="Authentication required to access settings."
+      />
+
+      <form
+        className="mx-auto max-w-sm space-y-4 rounded-xl border bg-card p-4 shadow-sm"
+        onSubmit={handleSubmit}
+      >
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex size-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950">
+            <Lock className="size-7 text-emerald-700 dark:text-emerald-400" />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Enter credentials to continue.
+          </p>
+        </div>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-medium text-foreground">Username</span>
+          <input
+            autoComplete="username"
+            className="h-12 w-full rounded-lg border bg-background px-3 text-base"
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Username"
+            type="text"
+            value={username}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-medium text-foreground">Password</span>
+          <input
+            autoComplete="current-password"
+            className="h-12 w-full rounded-lg border bg-background px-3 text-base"
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+            type="password"
+            value={password}
+          />
+        </label>
+
+        {error && (
+          <p className="text-sm font-medium text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
+
+        <Button className="w-full" type="submit">
+          Unlock Settings
+        </Button>
+      </form>
+    </section>
+  )
+}
+
 export function SettingsScreen() {
+  const { unlocked, unlock } = useSettingsAuth()
   const { showToast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [config, setConfig] = useState(getSyncConfig)
   const [spreadsheetInput, setSpreadsheetInput] = useState(
     loadSpreadsheetId() ?? '',
   )
+  const [isResettingSheets, setIsResettingSheets] = useState(false)
 
   const refreshConfig = useCallback(() => setConfig(getSyncConfig()), [])
+
+  if (!unlocked) {
+    return <SettingsAuthGate onUnlock={unlock} />
+  }
 
   const handleFileImport = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -64,8 +159,6 @@ export function SettingsScreen() {
     refreshConfig()
     showToast('Spreadsheet ID saved.', 'success')
   }
-
-  const [isResettingSheets, setIsResettingSheets] = useState(false)
 
   const handleResetSheets = async () => {
     setIsResettingSheets(true)
