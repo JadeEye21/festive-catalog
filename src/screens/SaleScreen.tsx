@@ -496,7 +496,7 @@ export function SaleScreen() {
     new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
-      maximumFractionDigits: 2,
+      maximumFractionDigits: Math.trunc(Math.abs(value)) > 9999 ? 0 : 2,
     }).format(value)
 
   return (
