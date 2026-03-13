@@ -35,9 +35,9 @@ export function AppShell() {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto w-full max-w-6xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 lg:px-8">
-        <div className="lg:flex lg:gap-6">
+        <div className="landscape:flex landscape:gap-6 lg:flex lg:gap-6">
           <aside
-            className="hidden shrink-0 transition-[width] duration-200 lg:block"
+            className="hidden shrink-0 transition-[width] duration-200 landscape:block lg:block"
             style={{ width: sidebarCollapsed ? 'fit-content' : '188px' }}
           >
             <SidebarNav
@@ -47,7 +47,7 @@ export function AppShell() {
             />
           </aside>
 
-          <section className="min-w-0 flex-1 pb-24 lg:pb-8">
+          <section className="min-w-0 flex-1 pb-24 landscape:pb-8 lg:pb-8">
             <header className="mb-6 rounded-xl border bg-card p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -88,7 +88,7 @@ export function AppShell() {
           </section>
         </div>
       </div>
-      <BottomNav className="lg:hidden" />
+      <BottomNav className="landscape:hidden lg:hidden" />
     </main>
   )
 }

@@ -430,7 +430,7 @@ export function HomeScreen() {
 
       <section className="rounded-xl border bg-card p-3 shadow-sm">
         <h2 className="text-lg font-semibold text-foreground">Quick actions</h2>
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <Link
             className={buttonVariants({
               size: 'sm',
