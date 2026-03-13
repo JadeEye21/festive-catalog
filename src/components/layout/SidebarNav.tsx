@@ -3,7 +3,20 @@ import { NavLink, useLocation } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 
-import { navItems } from './navConfig'
+import { type NavGroup, navItems } from './navConfig'
+
+const sidebarItems = navItems.filter((item) => item.to !== '/more')
+
+const groupOrder: NavGroup[] = ['primary', 'secondary', 'system']
+
+function groupedSidebarItems() {
+  return groupOrder
+    .map((group) => ({
+      group,
+      items: sidebarItems.filter((item) => item.group === group),
+    }))
+    .filter((section) => section.items.length > 0)
+}
 
 function isPathActive(pathname: string, to: string): boolean {
   if (to === '/') {
@@ -25,6 +38,7 @@ export function SidebarNav({
   onToggle,
 }: SidebarNavProps) {
   const location = useLocation()
+  const sections = groupedSidebarItems()
 
   return (
     <nav
@@ -69,38 +83,47 @@ export function SidebarNav({
             )}
           </button>
         </div>
-        <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-          {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
-            const active = isPathActive(location.pathname, to)
+        <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+          {sections.map((section, sectionIndex) => (
+            <li key={section.group}>
+              {sectionIndex > 0 && (
+                <div className="my-2 border-t border-border" />
+              )}
+              <ul className="flex flex-col gap-1.5">
+                {section.items.map(({ to, label, icon: Icon, isPrimary }) => {
+                  const active = isPathActive(location.pathname, to)
 
-            return (
-              <li className="w-full" key={to}>
-                <NavLink
-                  className={cn(
-                    'min-h-14 rounded-xl text-base font-semibold transition-colors',
-                    collapsed
-                      ? 'inline-flex h-14 w-14 items-center justify-center'
-                      : 'grid w-full grid-cols-[56px_minmax(0,1fr)] items-center',
-                    active
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-foreground hover:bg-muted',
-                    isPrimary &&
-                      !active &&
-                      'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
-                  )}
-                  title={label}
-                  to={to}
-                >
-                  <Icon className="mx-auto size-7 shrink-0" />
-                  {!collapsed && showLabels && (
-                    <span className="block whitespace-nowrap text-left text-base leading-none">
-                      {label}
-                    </span>
-                  )}
-                </NavLink>
-              </li>
-            )
-          })}
+                  return (
+                    <li className="w-full" key={to}>
+                      <NavLink
+                        className={cn(
+                          'min-h-14 rounded-xl text-base font-semibold transition-colors',
+                          collapsed
+                            ? 'inline-flex h-14 w-14 items-center justify-center'
+                            : 'grid w-full grid-cols-[56px_minmax(0,1fr)] items-center',
+                          active
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'text-foreground hover:bg-muted',
+                          isPrimary &&
+                            !active &&
+                            'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
+                        )}
+                        title={label}
+                        to={to}
+                      >
+                        <Icon className="mx-auto size-7 shrink-0" />
+                        {!collapsed && showLabels && (
+                          <span className="block whitespace-nowrap text-left text-base leading-none">
+                            {label}
+                          </span>
+                        )}
+                      </NavLink>
+                    </li>
+                  )
+                })}
+              </ul>
+            </li>
+          ))}
         </ul>
       </div>
     </nav>
