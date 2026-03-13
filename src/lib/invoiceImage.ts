@@ -29,11 +29,24 @@ async function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
+async function tryWebShare(blob: Blob, fileName: string): Promise<boolean> {
+  try {
+    const file = new File([blob], fileName, { type: 'image/jpeg' })
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: fileName })
+      return true
+    }
+  } catch {
+    /* web share unavailable or cancelled */
+  }
+  return false
+}
+
 async function tryNativeShare(
   blob: Blob,
   fileName: string,
   invoiceNumber: string,
-): Promise<'shared' | null> {
+): Promise<boolean> {
   try {
     const base64Data = await blobToBase64(blob)
 
@@ -48,21 +61,18 @@ async function tryNativeShare(
       directory: Directory.Cache,
     })
 
-    const canShareResult = await Share.canShare()
-    if (!canShareResult.value) return null
-
     await Share.share({
       title: invoiceNumber,
       url: uriResult.uri,
       dialogTitle: 'Share Invoice',
     })
-    return 'shared'
+    return true
   } catch (error: unknown) {
     const msg =
       error instanceof Error ? error.message : String(error ?? 'unknown')
-    if (msg.includes('cancel') || msg.includes('dismiss')) return 'shared'
-    console.warn('Native share failed, falling back to web:', msg)
-    return null
+    if (msg.includes('cancel') || msg.includes('dismiss')) return true
+    console.warn('Native share failed:', msg)
+    return false
   }
 }
 
@@ -72,18 +82,10 @@ export async function shareInvoiceImage(
 ): Promise<'shared' | 'downloaded'> {
   const fileName = `${invoiceNumber}.jpg`
 
-  if (Capacitor.isNativePlatform()) {
-    const result = await tryNativeShare(blob, fileName, invoiceNumber)
-    if (result) return result
-  }
+  if (await tryWebShare(blob, fileName)) return 'shared'
 
-  const file = new File([blob], fileName, { type: 'image/jpeg' })
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: invoiceNumber,
-    })
-    return 'shared'
+  if (Capacitor.isNativePlatform()) {
+    if (await tryNativeShare(blob, fileName, invoiceNumber)) return 'shared'
   }
 
   const url = URL.createObjectURL(blob)
