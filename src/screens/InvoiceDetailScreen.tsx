@@ -1,9 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Loader2, Share2 } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import { InvoiceBillTemplate } from '@/components/invoice/InvoiceBillTemplate'
 import {
   EmptyState,
   PageHeader,
@@ -14,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
 import { generateInvoiceImage, shareInvoiceImage } from '@/lib/invoiceImage'
-import type { InvoiceLine, Item } from '@/types/models'
+import type { Item } from '@/types/models'
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('en-IN', {
@@ -36,7 +35,6 @@ export function InvoiceDetailScreen() {
   const { id } = useParams<{ id: string }>()
   const { getInvoiceById } = useInvoices()
   const { showToast } = useToast()
-  const billRef = useRef<HTMLDivElement>(null)
   const [isSharing, setIsSharing] = useState(false)
 
   const data = useLiveQuery(async () => {
@@ -50,25 +48,6 @@ export function InvoiceDetailScreen() {
 
     return { ...result, itemMap }
   }, [id])
-
-  const handleShare = useCallback(async () => {
-    if (!billRef.current || !data) return
-
-    setIsSharing(true)
-    try {
-      const blob = await generateInvoiceImage(billRef.current)
-      const result = await shareInvoiceImage(blob, data.invoice.invoiceNumber)
-      showToast(
-        result === 'shared' ? 'Invoice shared.' : 'Invoice image downloaded.',
-        'success',
-      )
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      showToast('Could not share invoice.', 'error')
-    } finally {
-      setIsSharing(false)
-    }
-  }, [data, showToast])
 
   if (data === undefined) {
     return (
@@ -94,12 +73,25 @@ export function InvoiceDetailScreen() {
   const lineItemsTotal = lines.reduce((sum, l) => sum + l.subtotal, 0)
   const deliveryCharge = invoice.deliveryCharge ?? 0
 
-  const templateLines: Array<InvoiceLine & { itemName: string }> = lines.map(
-    (line) => ({
-      ...line,
-      itemName: itemMap.get(line.itemId)?.name ?? 'Unknown',
-    }),
-  )
+  const templateLines = lines.map((line) => ({
+    ...line,
+    itemName: itemMap.get(line.itemId)?.name ?? 'Unknown',
+  }))
+
+  const handleShare = async () => {
+    setIsSharing(true)
+    try {
+      const blob = await generateInvoiceImage(invoice, templateLines)
+      const result = await shareInvoiceImage(blob, invoice.invoiceNumber)
+      if (result === 'downloaded') {
+        showToast('Bill image saved.', 'success')
+      }
+    } catch {
+      showToast('Could not share bill image.', 'error')
+    } finally {
+      setIsSharing(false)
+    }
+  }
 
   return (
     <section className="space-y-4 pb-4">
@@ -121,7 +113,7 @@ export function InvoiceDetailScreen() {
             ) : (
               <Share2 className="mr-1.5 size-4" />
             )}
-            {isSharing ? 'Generating...' : 'Share'}
+            {isSharing ? 'Sharing...' : 'Share'}
           </Button>
         }
       />
@@ -221,18 +213,6 @@ export function InvoiceDetailScreen() {
           </div>
         </div>
       </section>
-
-      {/* Hidden bill template for image generation */}
-      <div
-        aria-hidden
-        style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}
-      >
-        <InvoiceBillTemplate
-          ref={billRef}
-          invoice={invoice}
-          lines={templateLines}
-        />
-      </div>
     </section>
   )
 }
