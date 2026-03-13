@@ -1020,6 +1020,37 @@ test.describe('Flow J — Settings & Demo Tools', () => {
     })
   })
 
+  test('H3: Stock screen — item name truncation & search expand', async () => {
+    await nav('/stock')
+
+    const searchInput = page
+      .locator('input[type="text"], input[type="search"]')
+      .first()
+    await searchInput.focus()
+    await page.waitForTimeout(300)
+    await page.screenshot({
+      path: 'tests/screenshots/H3-search-focused.png',
+      fullPage: true,
+    })
+
+    await searchInput.blur()
+    await page.waitForTimeout(300)
+    await page.screenshot({
+      path: 'tests/screenshots/H3-search-blurred.png',
+      fullPage: true,
+    })
+
+    const itemName = page.locator('h3.truncate').first()
+    if ((await itemName.count()) > 0) {
+      const box = await itemName.boundingBox()
+      expect(box).toBeTruthy()
+      await page.screenshot({
+        path: 'tests/screenshots/H3-item-card.png',
+        fullPage: true,
+      })
+    }
+  })
+
   test('J6: Clear all data', async () => {
     await clearAllData()
     await page.screenshot({
