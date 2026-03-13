@@ -1024,7 +1024,7 @@ test.describe('Flow J — Settings & Demo Tools', () => {
     await nav('/prices')
     await page.waitForTimeout(500)
 
-    const priceCard = page.locator('li').first()
+    const priceCard = page.locator('section > ul > li').first()
     if ((await priceCard.count()) > 0) {
       await expect(priceCard.locator('h3.truncate')).toBeVisible()
       await page.screenshot({
@@ -1032,11 +1032,8 @@ test.describe('Flow J — Settings & Demo Tools', () => {
         fullPage: true,
       })
 
-      const expandBtn = priceCard.locator('button').last()
-      if (
-        (await expandBtn.count()) > 0 &&
-        (await expandBtn.locator('svg').count()) > 0
-      ) {
+      const expandBtn = priceCard.locator('button svg').first()
+      if ((await expandBtn.count()) > 0) {
         await expandBtn.click()
         await page.waitForTimeout(300)
         await page.screenshot({
