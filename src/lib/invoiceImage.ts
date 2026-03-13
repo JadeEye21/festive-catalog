@@ -1,3 +1,7 @@
+import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
+
 import type { Invoice, InvoiceLine } from '@/types/models'
 
 interface BillLine extends InvoiceLine {
@@ -24,23 +28,27 @@ const W = 480
 const PAD = 14
 const INNER = W - PAD * 2
 const FONT = 'system-ui, -apple-system, sans-serif'
+const SCALE = 3
 
 function drawInvoiceToCanvas(
   invoice: Invoice,
   lines: BillLine[],
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = W
 
   const rowH = 22
   const headerH = 30
   const estimatedH =
     PAD + 3 + 36 + 80 + 60 + headerH + lines.length * rowH + 30 + 30 + 50 + 50
-  canvas.height = Math.max(estimatedH, 400)
+  const logicalH = Math.max(estimatedH, 400)
+
+  canvas.width = W * SCALE
+  canvas.height = logicalH * SCALE
 
   const ctx = canvas.getContext('2d')!
+  ctx.scale(SCALE, SCALE)
   ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillRect(0, 0, W, logicalH)
 
   const x0 = PAD
   const x1 = W - PAD
@@ -48,7 +56,6 @@ function drawInvoiceToCanvas(
 
   ctx.strokeStyle = '#111'
   ctx.lineWidth = 3
-
   ctx.font = `800 12px ${FONT}`
   ctx.fillStyle = '#111'
   ctx.textAlign = 'left'
@@ -144,7 +151,6 @@ function drawInvoiceToCanvas(
   ctx.fillText('Rate', cols.rate, y + 14)
   ctx.fillText('Amount (Rs.)', cols.amount, y + 14)
   y += headerH - 8
-
   ctx.beginPath()
   ctx.moveTo(x0 + 11, y)
   ctx.lineTo(x1 - 11, y)
@@ -157,11 +163,9 @@ function drawInvoiceToCanvas(
     const line = lines[i]
     const weight = line.weightLabel ? ` (${line.weightLabel})` : ''
     y += 2
-
     ctx.fillStyle = '#555'
     ctx.textAlign = 'center'
     ctx.fillText(`${i + 1}`, cols.sno + 12, y + 14)
-
     ctx.fillStyle = '#111'
     ctx.textAlign = 'left'
     const itemText = `${line.itemName}${weight}`
@@ -175,21 +179,16 @@ function drawInvoiceToCanvas(
     }
     if (displayText !== itemText) displayText += '…'
     ctx.fillText(displayText, cols.item, y + 14)
-
     ctx.textAlign = 'center'
     ctx.fillText(`${line.quantity}`, cols.qty, y + 14)
-
     ctx.fillStyle = '#444'
     ctx.textAlign = 'right'
     ctx.fillText(formatCurrency(line.unitPrice), cols.rate, y + 14)
-
     ctx.font = `600 11px ${FONT}`
     ctx.fillStyle = '#111'
     ctx.fillText(formatCurrency(line.subtotal), cols.amount, y + 14)
     ctx.font = `400 11px ${FONT}`
-
     y += rowH - 2
-
     ctx.beginPath()
     ctx.moveTo(x0 + 11, y)
     ctx.lineTo(x1 - 11, y)
@@ -247,7 +246,6 @@ function drawInvoiceToCanvas(
   const payLabelW = ctx.measureText('Payment: ').width
   ctx.font = `700 11px ${FONT}`
   ctx.fillText(invoice.paymentMethod, x0 + 12 + payLabelW, y + 8)
-
   ctx.textAlign = 'right'
   ctx.font = `700 11px ${FONT}`
   ctx.fillStyle = '#111'
@@ -264,18 +262,102 @@ function drawInvoiceToCanvas(
 
   const finalH = y + PAD
   const trimmed = document.createElement('canvas')
-  trimmed.width = W
-  trimmed.height = finalH
+  trimmed.width = W * SCALE
+  trimmed.height = finalH * SCALE
   const tCtx = trimmed.getContext('2d')!
-  tCtx.drawImage(canvas, 0, 0)
+  tCtx.drawImage(
+    canvas,
+    0,
+    0,
+    W * SCALE,
+    finalH * SCALE,
+    0,
+    0,
+    W * SCALE,
+    finalH * SCALE,
+  )
   return trimmed
 }
 
-/** Returns a data URL of the generated invoice image */
-export async function generateInvoiceImageDataUrl(
+export async function generateInvoiceImage(
   invoice: Invoice,
   lines: BillLine[],
-): Promise<string> {
+): Promise<Blob> {
   const canvas = drawInvoiceToCanvas(invoice, lines)
-  return canvas.toDataURL('image/jpeg', 0.9)
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error('Canvas toBlob failed')),
+      'image/jpeg',
+      0.95,
+    )
+  })
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      const result = reader.result as string
+      const commaIndex = result.indexOf(',')
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result)
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
+  })
+}
+
+export async function shareInvoiceImage(
+  blob: Blob,
+  invoiceNumber: string,
+): Promise<'shared' | 'downloaded'> {
+  const fileName = `${invoiceNumber}.jpg`
+
+  // Native share via Capacitor
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const base64Data = await blobToBase64(blob)
+      await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Cache,
+      })
+      const { uri } = await Filesystem.getUri({
+        path: fileName,
+        directory: Directory.Cache,
+      })
+      await Share.share({
+        title: invoiceNumber,
+        url: uri,
+        dialogTitle: 'Share Invoice',
+      })
+      return 'shared'
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error ?? '')
+      if (msg.includes('cancel') || msg.includes('dismiss')) return 'shared'
+      console.warn('Native share failed:', msg)
+    }
+  }
+
+  // Web Share API fallback
+  try {
+    const file = new File([blob], fileName, { type: 'image/jpeg' })
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: fileName })
+      return 'shared'
+    }
+  } catch {
+    /* cancelled or unsupported */
+  }
+
+  // Download fallback
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  return 'downloaded'
 }

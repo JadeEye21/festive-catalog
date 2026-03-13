@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Loader2, Share2, X } from 'lucide-react'
+import { ArrowLeft, Loader2, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
-import { generateInvoiceImageDataUrl } from '@/lib/invoiceImage'
+import { generateInvoiceImage, shareInvoiceImage } from '@/lib/invoiceImage'
 import type { Item } from '@/types/models'
 
 function formatCurrency(value: number) {
@@ -35,8 +35,7 @@ export function InvoiceDetailScreen() {
   const { id } = useParams<{ id: string }>()
   const { getInvoiceById } = useInvoices()
   const { showToast } = useToast()
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [billImageUrl, setBillImageUrl] = useState<string | null>(null)
+  const [isSharing, setIsSharing] = useState(false)
 
   const data = useLiveQuery(async () => {
     if (!id) return null
@@ -79,15 +78,18 @@ export function InvoiceDetailScreen() {
     itemName: itemMap.get(line.itemId)?.name ?? 'Unknown',
   }))
 
-  const handleGenerateBill = async () => {
-    setIsGenerating(true)
+  const handleShare = async () => {
+    setIsSharing(true)
     try {
-      const dataUrl = await generateInvoiceImageDataUrl(invoice, templateLines)
-      setBillImageUrl(dataUrl)
+      const blob = await generateInvoiceImage(invoice, templateLines)
+      const result = await shareInvoiceImage(blob, invoice.invoiceNumber)
+      if (result === 'downloaded') {
+        showToast('Bill image saved.', 'success')
+      }
     } catch {
-      showToast('Could not generate bill image.', 'error')
+      showToast('Could not share bill image.', 'error')
     } finally {
-      setIsGenerating(false)
+      setIsSharing(false)
     }
   }
 
@@ -100,18 +102,18 @@ export function InvoiceDetailScreen() {
         subtitle={formatDate(invoice.date)}
         action={
           <Button
-            disabled={isGenerating}
-            onClick={() => void handleGenerateBill()}
+            disabled={isSharing}
+            onClick={() => void handleShare()}
             size="sm"
             type="button"
             className="bg-emerald-600 text-white hover:bg-emerald-700"
           >
-            {isGenerating ? (
+            {isSharing ? (
               <Loader2 className="mr-1.5 size-4 animate-spin" />
             ) : (
               <Share2 className="mr-1.5 size-4" />
             )}
-            {isGenerating ? 'Generating...' : 'Share'}
+            {isSharing ? 'Sharing...' : 'Share'}
           </Button>
         }
       />
@@ -211,37 +213,6 @@ export function InvoiceDetailScreen() {
           </div>
         </div>
       </section>
-
-      {billImageUrl ? (
-        <div
-          aria-modal="true"
-          className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/80 p-4"
-          role="dialog"
-        >
-          <div className="w-full max-w-md rounded-xl bg-card p-3 shadow-xl">
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">
-                Bill Preview
-              </h3>
-              <button
-                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
-                onClick={() => setBillImageUrl(null)}
-                type="button"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <p className="mb-2 text-xs text-muted-foreground">
-              Long-press the image below to save or share via WhatsApp.
-            </p>
-            <img
-              alt={`Bill ${invoice.invoiceNumber}`}
-              className="w-full rounded-lg border"
-              src={billImageUrl}
-            />
-          </div>
-        </div>
-      ) : null}
     </section>
   )
 }

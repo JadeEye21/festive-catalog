@@ -487,15 +487,38 @@ export function StockScreen() {
             Add Stock Entry
           </h2>
 
-          <ItemSelector
-            items={items}
-            onSelect={(item) => {
-              setSelectedItemId(item.id)
-              setShowInlineItemForm(false)
-            }}
-            onAddNew={() => setShowInlineItemForm(true)}
-            selectedItemId={selectedItemId}
-          />
+          {selectedItem ? (
+            <div className="flex items-center justify-between rounded-lg border border-emerald-500 bg-emerald-50 px-3 py-2.5 dark:bg-emerald-950/40">
+              <div>
+                <p className="text-base font-semibold text-foreground">
+                  {selectedItem.name}
+                </p>
+                {selectedItem.category ? (
+                  <p className="text-xs text-muted-foreground">
+                    {selectedItem.category}
+                  </p>
+                ) : null}
+              </div>
+              <Button
+                onClick={() => setSelectedItemId(undefined)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Change
+              </Button>
+            </div>
+          ) : (
+            <ItemSelector
+              items={items}
+              onSelect={(item) => {
+                setSelectedItemId(item.id)
+                setShowInlineItemForm(false)
+              }}
+              onAddNew={() => setShowInlineItemForm(true)}
+              selectedItemId={selectedItemId}
+            />
+          )}
 
           {showInlineItemForm ? (
             <div className="space-y-3 rounded-lg border bg-background p-3">
@@ -666,13 +689,12 @@ export function StockScreen() {
                 ))}
               </select>
             </label>
-            <label className="space-y-1">
+            <div className="space-y-1">
               <span className="text-sm font-medium text-foreground">
                 Supplier name *
               </span>
               <input
-                className="h-12 rounded-lg border bg-background px-3 text-base"
-                list="supplier-suggestions"
+                className="h-12 w-full rounded-lg border bg-background px-3 text-base"
                 autoComplete="off"
                 onChange={(event) => setSupplierName(event.target.value)}
                 placeholder="Supplier name"
@@ -680,13 +702,30 @@ export function StockScreen() {
                 value={supplierName}
               />
               {supplierSuggestions.length > 0 ? (
-                <datalist id="supplier-suggestions">
-                  {supplierSuggestions.map((supplier) => (
-                    <option key={supplier} value={supplier} />
-                  ))}
-                </datalist>
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {supplierSuggestions
+                    .filter(
+                      (s) =>
+                        !supplierName.trim() ||
+                        s.toLowerCase().includes(supplierName.toLowerCase()),
+                    )
+                    .map((supplier) => (
+                      <button
+                        className={
+                          supplierName === supplier
+                            ? 'rounded-full border border-emerald-500 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
+                            : 'rounded-full border px-2.5 py-0.5 text-xs font-medium text-muted-foreground'
+                        }
+                        key={supplier}
+                        onClick={() => setSupplierName(supplier)}
+                        type="button"
+                      >
+                        {supplier}
+                      </button>
+                    ))}
+                </div>
               ) : null}
-            </label>
+            </div>
             <label className="space-y-1">
               <span className="text-sm font-medium text-foreground">Date</span>
               <input
