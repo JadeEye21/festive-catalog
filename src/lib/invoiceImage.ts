@@ -7,9 +7,9 @@ export async function generateInvoiceImage(
   element: HTMLElement,
 ): Promise<Blob> {
   const dataUrl = await toJpeg(element, {
-    quality: 0.92,
+    quality: 0.85,
     backgroundColor: '#ffffff',
-    pixelRatio: 2,
+    pixelRatio: 1.5,
   })
 
   const response = await fetch(dataUrl)
@@ -21,20 +21,20 @@ async function blobToBase64(blob: Blob): Promise<string> {
     const reader = new FileReader()
     reader.onloadend = () => {
       const result = reader.result as string
-      resolve(result.split(',')[1])
+      const commaIndex = result.indexOf(',')
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result)
     }
     reader.onerror = reject
     reader.readAsDataURL(blob)
   })
 }
 
-export async function shareInvoiceImage(
+async function tryNativeShare(
   blob: Blob,
+  fileName: string,
   invoiceNumber: string,
-): Promise<'shared' | 'downloaded'> {
-  const fileName = `${invoiceNumber}.jpg`
-
-  if (Capacitor.isNativePlatform()) {
+): Promise<'shared' | null> {
+  try {
     const base64Data = await blobToBase64(blob)
 
     const writeResult = await Filesystem.writeFile({
@@ -44,14 +44,32 @@ export async function shareInvoiceImage(
     })
 
     const canShareResult = await Share.canShare()
-    if (canShareResult.value) {
-      await Share.share({
-        title: invoiceNumber,
-        files: [writeResult.uri],
-        dialogTitle: 'Share Invoice',
-      })
-      return 'shared'
-    }
+    if (!canShareResult.value) return null
+
+    await Share.share({
+      title: invoiceNumber,
+      files: [writeResult.uri],
+      dialogTitle: 'Share Invoice',
+    })
+    return 'shared'
+  } catch (error: unknown) {
+    const msg =
+      error instanceof Error ? error.message : String(error ?? 'unknown')
+    if (msg.includes('cancel') || msg.includes('dismiss')) return 'shared'
+    console.warn('Native share failed, falling back to web:', msg)
+    return null
+  }
+}
+
+export async function shareInvoiceImage(
+  blob: Blob,
+  invoiceNumber: string,
+): Promise<'shared' | 'downloaded'> {
+  const fileName = `${invoiceNumber}.jpg`
+
+  if (Capacitor.isNativePlatform()) {
+    const result = await tryNativeShare(blob, fileName, invoiceNumber)
+    if (result) return result
   }
 
   const file = new File([blob], fileName, { type: 'image/jpeg' })
