@@ -1,3 +1,7 @@
+import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
+
 import type { Invoice, InvoiceLine } from '@/types/models'
 
 interface BillLine extends InvoiceLine {
@@ -286,13 +290,54 @@ export async function generateInvoiceImage(
   })
 }
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      const result = reader.result as string
+      const commaIndex = result.indexOf(',')
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result)
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
+  })
+}
+
 export async function shareInvoiceImage(
   blob: Blob,
   invoiceNumber: string,
 ): Promise<'shared' | 'downloaded'> {
   const fileName = `${invoiceNumber}.jpg`
 
-  // Web Share API only — no Capacitor native bridge
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const base64Data = await blobToBase64(blob)
+
+      await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Cache,
+      })
+
+      const { uri } = await Filesystem.getUri({
+        path: fileName,
+        directory: Directory.Cache,
+      })
+
+      await Share.share({
+        title: invoiceNumber,
+        url: uri,
+        dialogTitle: 'Share Invoice',
+      })
+      return 'shared'
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error ?? '')
+      if (msg.includes('cancel') || msg.includes('dismiss')) return 'shared'
+      console.warn('Native share failed:', msg)
+    }
+  }
+
+  // Web fallback
   try {
     const file = new File([blob], fileName, { type: 'image/jpeg' })
     if (navigator.share && navigator.canShare?.({ files: [file] })) {
@@ -300,7 +345,7 @@ export async function shareInvoiceImage(
       return 'shared'
     }
   } catch {
-    // cancelled or unsupported — fall through to download
+    /* cancelled or unsupported */
   }
 
   // Download fallback
