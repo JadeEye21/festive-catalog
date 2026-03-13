@@ -47,14 +47,14 @@ export function AppShell() {
             />
           </aside>
 
-          <section className="min-w-0 flex-1 pb-28 lg:pb-8">
+          <section className="min-w-0 flex-1 pb-24 lg:pb-8">
             <header className="mb-6 rounded-xl border bg-card p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl font-semibold text-foreground">
+                <div className="min-w-0">
+                  <h1 className="text-lg font-semibold text-foreground">
                     Ruchkar Udyog
                   </h1>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
                     Inventory and Sales Tracker
                   </p>
                 </div>
