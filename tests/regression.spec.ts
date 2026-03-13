@@ -145,7 +145,7 @@ async function setPrice(itemName: string, packLabel: string, price: string) {
   const input = row.locator('input[type="number"]').first()
   await input.clear()
   await input.fill(price)
-  const updateBtn = row.getByText('Update', { exact: true }).first()
+  const updateBtn = row.getByText('Save', { exact: true }).first()
   await updateBtn.click()
   await expectToast('Selling price updated.')
 }
@@ -732,7 +732,7 @@ test.describe('Flow G — Catalog Edge Cases', () => {
 
   test('G3: Edit item name', async () => {
     await nav('/catalog')
-    const editBtn = page.getByText('Edit', { exact: true }).first()
+    const editBtn = page.getByLabel(/^Edit /).first()
     await editBtn.click()
     await page.waitForTimeout(300)
 
@@ -751,7 +751,10 @@ test.describe('Flow G — Catalog Edge Cases', () => {
     await expect(page.getByText(oldName + ' Edited')).toBeVisible()
 
     // Revert
-    await page.getByText('Edit', { exact: true }).first().click()
+    await page
+      .getByLabel(/^Edit /)
+      .first()
+      .click()
     await page.waitForTimeout(300)
     await nameInput.clear()
     await nameInput.fill(oldName)
@@ -761,16 +764,12 @@ test.describe('Flow G — Catalog Edge Cases', () => {
 
   test('G4: Delete item with confirm dialog', async () => {
     await nav('/catalog')
-    const countBefore = await page.locator('button:has-text("Delete")').count()
+    const countBefore = await page.getByLabel(/^Delete /).count()
 
     await addCatalogItem('E2E TempItem', 'special')
     await expect(page.getByText('E2E TempItem')).toBeVisible()
 
-    const deleteBtn = page
-      .locator('li')
-      .filter({ hasText: 'E2E TempItem' })
-      .getByText('Delete', { exact: true })
-      .first()
+    const deleteBtn = page.getByLabel('Delete E2E TempItem')
     await deleteBtn.click()
     await page.waitForTimeout(300)
 
@@ -787,7 +786,7 @@ test.describe('Flow G — Catalog Edge Cases', () => {
     await expectToast('Item deleted successfully.')
 
     await nav('/catalog')
-    const countAfter = await page.locator('button:has-text("Delete")').count()
+    const countAfter = await page.getByLabel(/^Delete /).count()
     expect(countAfter).toBe(countBefore)
     await page.screenshot({
       path: 'tests/screenshots/G4-after-delete.png',
@@ -882,7 +881,7 @@ test.describe('Flow I — Price Validation', () => {
     await firstInput.clear()
     await firstInput.fill('0')
 
-    const updateBtn = page.getByText('Update', { exact: true }).first()
+    const updateBtn = page.getByText('Save', { exact: true }).first()
     await updateBtn.click()
     await expectToast('Selling price updated.')
     await page.screenshot({
@@ -897,7 +896,7 @@ test.describe('Flow I — Price Validation', () => {
     await firstInput.clear()
     await firstInput.fill('-50')
 
-    const updateBtn = page.getByText('Update', { exact: true }).first()
+    const updateBtn = page.getByText('Save', { exact: true }).first()
     await updateBtn.click()
     await expectToast('valid selling price')
     await page.screenshot({
@@ -1112,7 +1111,66 @@ test.describe('Flow J — Settings & Demo Tools', () => {
     }
   })
 
-  test('J6: Clear all data', async () => {
+  test('J6: Orders screen shows Coming Soon placeholder', async () => {
+    await nav('/orders')
+    await expect(page.getByText('Coming Soon')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible()
+    await page.screenshot({
+      path: 'tests/screenshots/J6-orders-placeholder.png',
+      fullPage: true,
+    })
+  })
+
+  test('J7: More screen shows all navigation links', async () => {
+    await nav('/more')
+    const content = page.locator('main > div section')
+    await expect(content.getByText('History', { exact: true })).toBeVisible()
+    await expect(content.getByText('Prices', { exact: true })).toBeVisible()
+    await expect(content.getByText('Catalog', { exact: true })).toBeVisible()
+    await expect(content.getByText('Settings', { exact: true })).toBeVisible()
+    await page.screenshot({
+      path: 'tests/screenshots/J7-more-screen.png',
+      fullPage: true,
+    })
+  })
+
+  test('J8: Settings auth gate blocks access', async () => {
+    await nav('/settings')
+    await expect(page.getByText('Enter credentials to continue.')).toBeVisible()
+    await expect(page.getByPlaceholder('Username')).toBeVisible()
+    await expect(page.getByPlaceholder('Password')).toBeVisible()
+    await page.screenshot({
+      path: 'tests/screenshots/J8-settings-auth-gate.png',
+      fullPage: true,
+    })
+  })
+
+  test('J9: Settings auth gate rejects wrong credentials', async () => {
+    await nav('/settings')
+    await page.getByPlaceholder('Username').fill('wrong')
+    await page.getByPlaceholder('Password').fill('wrong')
+    await page.getByText('Unlock Settings', { exact: true }).click()
+    await expect(page.getByText('Invalid username or password.')).toBeVisible()
+    await page.screenshot({
+      path: 'tests/screenshots/J9-settings-auth-reject.png',
+      fullPage: true,
+    })
+  })
+
+  test('J10: Settings auth gate accepts correct credentials', async () => {
+    await nav('/settings')
+    await page.getByPlaceholder('Username').fill('Harshal@21')
+    await page.getByPlaceholder('Password').fill('Harshal@21')
+    await page.getByText('Unlock Settings', { exact: true }).click()
+    await page.waitForTimeout(500)
+    await expect(page.getByText('Sync status')).toBeVisible()
+    await page.screenshot({
+      path: 'tests/screenshots/J10-settings-unlocked.png',
+      fullPage: true,
+    })
+  })
+
+  test('J11: Clear all data', async () => {
     await clearAllData()
     await page.screenshot({
       path: 'tests/screenshots/J6-cleared.png',

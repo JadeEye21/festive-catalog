@@ -44,6 +44,14 @@ const SettingsScreen = lazy(() =>
     default: m.SettingsScreen,
   })),
 )
+const MoreScreen = lazy(() =>
+  import('@/screens/MoreScreen').then((m) => ({ default: m.MoreScreen })),
+)
+const OrdersScreen = lazy(() =>
+  import('@/screens/OrdersScreen').then((m) => ({
+    default: m.OrdersScreen,
+  })),
+)
 
 function ScreenLoader() {
   return (
@@ -107,9 +115,11 @@ function App() {
                 element={<SplitStockScreen />}
                 path="stock/split/:entryId"
               />
+              <Route element={<OrdersScreen />} path="orders" />
               <Route element={<PricesScreen />} path="prices" />
               <Route element={<SaleScreen />} path="sale" />
               <Route element={<CatalogScreen />} path="catalog" />
+              <Route element={<MoreScreen />} path="more" />
               <Route element={<InvoicesScreen />} path="invoices" />
               <Route element={<InvoiceDetailScreen />} path="invoices/:id" />
               <Route element={<SettingsScreen />} path="settings" />
