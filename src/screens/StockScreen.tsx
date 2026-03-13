@@ -154,6 +154,8 @@ export function StockScreen() {
   const [query, setQuery] = useState('')
   const [sortBy, setSortBy] = useState<StockSortOption>('name')
   const [isAddStockOpen, setIsAddStockOpen] = useState(false)
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [sortFocused, setSortFocused] = useState(false)
   const [selectedItemId, setSelectedItemId] = useState<string | undefined>()
   const [buyingRate, setBuyingRate] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -448,15 +450,31 @@ export function StockScreen() {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(150px,42%)] gap-2 md:grid-cols-[minmax(0,1fr)_220px] md:gap-3">
-        <SearchBar value={query} onChange={setQuery} />
+      <div
+        className={cn(
+          'grid gap-2 transition-[grid-template-columns] duration-200 md:grid-cols-[minmax(0,1fr)_220px] md:gap-3',
+          searchFocused
+            ? 'grid-cols-[minmax(0,4fr)_minmax(0,1fr)]'
+            : sortFocused
+              ? 'grid-cols-[minmax(0,1fr)_minmax(0,4fr)]'
+              : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+        )}
+      >
+        <SearchBar
+          value={query}
+          onChange={setQuery}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+        />
         <select
-          className="h-12 rounded-xl border bg-card px-3 text-sm md:text-base"
+          className="h-12 min-w-0 rounded-xl border bg-card px-3 text-xs md:text-base"
           onChange={(event) => setSortBy(event.target.value as StockSortOption)}
+          onFocus={() => setSortFocused(true)}
+          onBlur={() => setSortFocused(false)}
           value={sortBy}
         >
           <option value="name">Sort: Name (A-Z)</option>
-          <option value="low-stock">Sort: Stock level (low first)</option>
+          <option value="low-stock">Sort: Low stock</option>
         </select>
       </div>
 
@@ -748,11 +766,11 @@ export function StockScreen() {
                 key={item.id}
               >
                 <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-3 md:grid-cols-[minmax(0,1fr)_120px_minmax(220px,280px)]">
-                  <div className="col-start-1 row-start-1 md:col-start-1 md:row-start-1">
-                    <h3 className="text-2xl font-semibold text-foreground">
+                  <div className="col-start-1 row-start-1 min-w-0 md:col-start-1 md:row-start-1">
+                    <h3 className="truncate text-lg font-semibold text-foreground">
                       {item.name}
                     </h3>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {item.category ?? 'Uncategorized'}
                     </p>
                     <Button
@@ -828,13 +846,13 @@ export function StockScreen() {
                       <div className="space-y-1">
                         {visiblePackSummary.map(({ packLabel, qty }) => (
                           <div
-                            className="grid grid-cols-[minmax(132px,auto)_minmax(0,1fr)] items-center gap-2 text-base"
+                            className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-2 text-sm"
                             key={`${item.id}-${packLabel}`}
                           >
-                            <span className="text-lg font-semibold text-foreground">
+                            <span className="text-base font-semibold text-foreground">
                               {qty} {packWord(qty)}
                             </span>
-                            <span className="text-lg text-muted-foreground">
+                            <span className="truncate text-base text-muted-foreground">
                               {packLabel}
                             </span>
                           </div>
@@ -872,32 +890,32 @@ export function StockScreen() {
                       <ul className="space-y-2">
                         {history.map((entry) => (
                           <li
-                            className="rounded-md border p-2 text-sm"
+                            className="rounded-md border p-2 text-xs"
                             key={entry.id}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-medium text-foreground">
                                 {formatDateLabel(entry.dateAdded)}
                               </span>
-                              <span className="text-muted-foreground">
+                              <span className="truncate text-muted-foreground">
                                 {entry.quantity} {packWord(entry.quantity)} of{' '}
                                 {normalizePackLabel(
                                   entry.packLabel ?? 'Unspecified size',
                                 )}
                               </span>
                             </div>
-                            <p className="mt-1 text-muted-foreground">
-                              Buying price:{' '}
+                            <p className="mt-1 line-clamp-2 text-muted-foreground">
+                              Buying:{' '}
                               {new Intl.NumberFormat('en-IN', {
                                 style: 'currency',
                                 currency: 'INR',
                                 maximumFractionDigits: 2,
                               }).format(entry.buyingRate)}{' '}
-                              • Paid via{' '}
+                              •{' '}
                               {formatPurchaseMethod(
                                 entry.purchasePaymentMethod,
                               )}{' '}
-                              • Supplier: {entry.supplierName ?? 'N/A'}
+                              • {entry.supplierName ?? 'N/A'}
                             </p>
                             {entry.notes ? (
                               <p className="mt-1 text-muted-foreground">

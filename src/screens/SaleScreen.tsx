@@ -496,7 +496,7 @@ export function SaleScreen() {
     new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
-      maximumFractionDigits: 2,
+      maximumFractionDigits: Math.trunc(Math.abs(value)) > 9999 ? 0 : 2,
     }).format(value)
 
   return (
@@ -507,12 +507,12 @@ export function SaleScreen() {
       />
 
       <section className="space-y-3 rounded-xl border bg-card p-3 shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">Customer</h2>
+        <h2 className="text-base font-semibold text-foreground">Customer</h2>
         <div className="grid gap-2 md:grid-cols-2">
           <label className="space-y-1">
-            <span className="text-sm font-medium text-foreground">Name *</span>
+            <span className="text-xs font-medium text-foreground">Name *</span>
             <input
-              className="h-11 w-full rounded-lg border bg-background px-3 text-base"
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
               onChange={(event) => setCustomerName(event.target.value)}
               placeholder="Customer name"
               type="text"
@@ -520,9 +520,9 @@ export function SaleScreen() {
             />
           </label>
           <label className="space-y-1">
-            <span className="text-sm font-medium text-foreground">Contact</span>
+            <span className="text-xs font-medium text-foreground">Contact</span>
             <input
-              className="h-11 w-full rounded-lg border bg-background px-3 text-base"
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
               onChange={(event) => setContact(event.target.value)}
               placeholder="Phone (optional)"
               type="text"
@@ -530,11 +530,11 @@ export function SaleScreen() {
             />
           </label>
           <label className="space-y-1">
-            <span className="text-sm font-medium text-foreground">
-              Payment mode *
+            <span className="text-xs font-medium text-foreground">
+              Payment *
             </span>
             <select
-              className="h-11 w-full rounded-lg border bg-background px-3 text-base"
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
               onChange={(event) =>
                 setPaymentMode(event.target.value as PaymentMethod)
               }
@@ -548,11 +548,11 @@ export function SaleScreen() {
             </select>
           </label>
           <label className="space-y-1">
-            <span className="text-sm font-medium text-foreground">
+            <span className="text-xs font-medium text-foreground">
               Special request
             </span>
             <input
-              className="h-11 w-full rounded-lg border bg-background px-3 text-base"
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
               onChange={(event) => setSpecialRequest(event.target.value)}
               placeholder="Optional notes"
               type="text"
@@ -564,7 +564,7 @@ export function SaleScreen() {
 
       <section className="space-y-3 rounded-xl border bg-card p-3 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-foreground">
             Invoice items
           </h2>
           <Button onClick={addLine} size="sm" type="button">
@@ -614,27 +614,27 @@ export function SaleScreen() {
                   key={line.id}
                 >
                   <div className="space-y-2">
-                    <div className="grid grid-cols-[minmax(0,1.5fr)_64px_160px] gap-2">
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-muted-foreground">
-                          Item *
-                        </span>
-                        <ComboSelect
-                          emptyText="No items found."
-                          onChange={(value) => onItemChange(line.id, value)}
-                          options={itemOptions}
-                          placeholder="Select item"
-                          searchPlaceholder="Search items..."
-                          value={line.itemId}
-                        />
-                      </div>
+                    <div className="space-y-1">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Item *
+                      </span>
+                      <ComboSelect
+                        emptyText="No items found."
+                        onChange={(value) => onItemChange(line.id, value)}
+                        options={itemOptions}
+                        placeholder="Select item"
+                        searchPlaceholder="Search items..."
+                        value={line.itemId}
+                      />
+                    </div>
 
-                      <label className="space-y-1">
+                    <div className="grid grid-cols-3 gap-2">
+                      <label className="min-w-0 space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">
                           Qty *
                         </span>
                         <input
-                          className="h-10 w-full rounded-lg border bg-card px-2 text-base"
+                          className="h-10 w-full rounded-lg border bg-card px-2 text-sm"
                           min={0}
                           onChange={(event) =>
                             updateLine(line.id, {
@@ -647,12 +647,12 @@ export function SaleScreen() {
                         />
                       </label>
 
-                      <label className="space-y-1">
+                      <label className="min-w-0 space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">
                           Weight *
                         </span>
                         <select
-                          className="h-10 w-full rounded-lg border bg-card px-2 text-sm"
+                          className="h-10 w-full rounded-lg border bg-card px-2 text-xs"
                           disabled={weightSuggestions.length === 0}
                           onChange={(event) => {
                             const [value, unit] = event.target.value.split('|')
@@ -661,7 +661,7 @@ export function SaleScreen() {
                           value={selectedWeightKey}
                         >
                           {weightSuggestions.length === 0 ? (
-                            <option value="">No stock available</option>
+                            <option value="">No stock</option>
                           ) : (
                             weightSuggestions.map((suggestion) => (
                               <option
@@ -680,58 +680,57 @@ export function SaleScreen() {
                           )}
                         </select>
                       </label>
+
+                      <label className="min-w-0 space-y-1">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Price *
+                        </span>
+                        <input
+                          className="h-10 w-full rounded-lg border bg-card px-2 text-sm"
+                          min={0}
+                          onChange={(event) =>
+                            onSellingPriceChange(line.id, event.target.value)
+                          }
+                          step="1"
+                          type="number"
+                          value={line.sellingPrice}
+                        />
+                      </label>
                     </div>
 
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                      <label className="space-y-1">
-                        <span className="text-xs font-medium text-muted-foreground">
-                          Sell price *
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            className="h-10 w-full rounded-lg border bg-card px-2 text-base"
-                            min={0}
-                            onChange={(event) =>
-                              onSellingPriceChange(line.id, event.target.value)
-                            }
-                            step="1"
-                            type="number"
-                            value={line.sellingPrice}
-                          />
-                          {line.isPriceModified ? (
-                            <span className="shrink-0 rounded-full border border-amber-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                              Modified
-                            </span>
-                          ) : null}
-                        </div>
-                      </label>
-
-                      <div className="flex items-end gap-2 pb-0.5">
-                        <Button
-                          aria-label={`Remove item row ${index + 1}`}
-                          onClick={() => removeLine(line.id)}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {line.isPriceModified ? (
+                          <span className="shrink-0 rounded-full border border-amber-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                            Modified
+                          </span>
+                        ) : null}
                       </div>
+                      <Button
+                        aria-label={`Remove item row ${index + 1}`}
+                        onClick={() => removeLine(line.id)}
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                      >
+                        <Trash2 className="mr-1 size-4" />
+                        Remove
+                      </Button>
                     </div>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs">
                     {line.itemId && weightSuggestions.length === 0 ? (
                       <p className="w-full text-amber-700 dark:text-amber-400">
                         No stock available for this item.
                       </p>
                     ) : null}
                     <p className="text-muted-foreground">
-                      Available stock ({selectedWeightLabel}):{' '}
+                      Stock ({selectedWeightLabel}):{' '}
                       <span className="font-semibold">{availableQty}</span>
                     </p>
                     <p className="text-muted-foreground">
-                      Line total:{' '}
+                      Total:{' '}
                       <span className="font-semibold text-foreground">
                         {formatCurrency(subtotal)}
                       </span>
@@ -745,13 +744,13 @@ export function SaleScreen() {
       </section>
 
       <section className="space-y-3 rounded-xl border bg-card p-3 shadow-sm">
-        <div className="flex items-end justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-sm font-medium text-foreground">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-3">
+          <div className="min-w-0 space-y-1">
+            <span className="text-xs font-medium text-foreground">
               Delivery ₹
             </span>
             <input
-              className="h-11 w-32 rounded-lg border bg-background px-3 text-base"
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
               min={0}
               onChange={(event) => setDeliveryCharge(event.target.value)}
               placeholder="0"
@@ -760,13 +759,13 @@ export function SaleScreen() {
               value={deliveryCharge}
             />
             {recentDeliveryCharges && recentDeliveryCharges.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1">
                 {recentDeliveryCharges.map((charge) => (
                   <button
                     className={
                       parsedDeliveryCharge === charge
-                        ? 'rounded-full border border-emerald-500 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
-                        : 'rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground'
+                        ? 'rounded-full border border-emerald-500 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
+                        : 'rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground'
                     }
                     key={charge}
                     onClick={() =>
@@ -782,15 +781,15 @@ export function SaleScreen() {
               </div>
             ) : null}
           </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground">Total</p>
-            <p className="text-4xl font-bold text-foreground">
+          <div className="min-w-0 text-right">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="truncate text-2xl font-bold text-foreground">
               {formatCurrency(grandTotal)}
             </p>
           </div>
         </div>
         {parsedDeliveryCharge > 0 ? (
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
             <span>
               Items: {formatCurrency(lineItemsTotal)} + Delivery:{' '}
               {formatCurrency(parsedDeliveryCharge)}
@@ -798,7 +797,7 @@ export function SaleScreen() {
             <span className="font-semibold text-foreground">{paymentMode}</span>
           </div>
         ) : (
-          <div className="text-sm text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             Payment:{' '}
             <span className="font-semibold text-foreground">{paymentMode}</span>
           </div>
