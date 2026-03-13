@@ -1,8 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { InvoiceBillTemplate } from '@/components/invoice/InvoiceBillTemplate'
 import {
   ConfirmDialog,
   EmptyState,
@@ -112,7 +111,6 @@ export function SaleScreen() {
     invoice: Invoice
     lines: Array<InvoiceLine & { itemName: string }>
   } | null>(null)
-  const billRef = useRef<HTMLDivElement>(null)
 
   const itemOptions = useMemo(
     () => items.map((item) => ({ value: item.id, label: item.name })),
@@ -462,22 +460,23 @@ export function SaleScreen() {
   }
 
   const handleShareBill = useCallback(async () => {
-    if (!billRef.current || !createdInvoiceForBill) return
+    if (!createdInvoiceForBill) return
 
     setIsSavingInvoice(true)
     try {
-      const blob = await generateInvoiceImage(billRef.current)
+      const blob = await generateInvoiceImage(
+        createdInvoiceForBill.invoice,
+        createdInvoiceForBill.lines,
+      )
       const result = await shareInvoiceImage(
         blob,
         createdInvoiceForBill.invoice.invoiceNumber,
       )
-      showToast(
-        result === 'shared' ? 'Invoice shared.' : 'Invoice image downloaded.',
-        'success',
-      )
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      showToast('Could not share invoice.', 'error')
+      if (result === 'downloaded') {
+        showToast('Bill image saved.', 'success')
+      }
+    } catch {
+      showToast('Could not generate bill image.', 'error')
     } finally {
       setIsSavingInvoice(false)
       setCreatedInvoiceForBill(null)
@@ -486,7 +485,7 @@ export function SaleScreen() {
   }, [createdInvoiceForBill, showToast])
 
   useEffect(() => {
-    if (createdInvoiceForBill && billRef.current) {
+    if (createdInvoiceForBill) {
       const timer = setTimeout(() => void handleShareBill(), 100)
       return () => clearTimeout(timer)
     }
@@ -845,19 +844,6 @@ export function SaleScreen() {
         open={isConfirmOpen}
         title="Confirm Invoice"
       />
-
-      {createdInvoiceForBill ? (
-        <div
-          aria-hidden
-          style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}
-        >
-          <InvoiceBillTemplate
-            ref={billRef}
-            invoice={createdInvoiceForBill.invoice}
-            lines={createdInvoiceForBill.lines}
-          />
-        </div>
-      ) : null}
     </section>
   )
 }
