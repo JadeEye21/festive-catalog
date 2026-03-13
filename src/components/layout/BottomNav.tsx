@@ -34,9 +34,9 @@ export function BottomNav({ className }: BottomNavProps) {
       )}
     >
       <div className="mx-auto w-full max-w-3xl px-4">
-        <ul className="relative grid h-20 grid-cols-5 items-center">
+        <ul className="relative grid h-16 grid-cols-5 items-center landscape:h-12">
           <div
-            className="pointer-events-none absolute bottom-2 left-0 top-2 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-transform duration-300 ease-out will-change-transform"
+            className="pointer-events-none absolute bottom-1.5 left-0 top-1.5 w-1/5 rounded-xl bg-emerald-600 shadow-md transition-transform duration-300 ease-out will-change-transform landscape:bottom-1 landscape:top-1"
             style={{ transform: `translateX(${activeIndex * 100}%)` }}
           />
           {navItems.map(({ to, label, icon: Icon, isPrimary }) => {
@@ -49,7 +49,7 @@ export function BottomNav({ className }: BottomNavProps) {
               >
                 <NavLink
                   className={cn(
-                    'inline-flex h-16 w-full max-w-[92px] flex-col items-center justify-center rounded-xl px-2 text-[14px] font-semibold transition-colors',
+                    'inline-flex h-12 w-full max-w-[92px] flex-col items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-colors landscape:h-10 landscape:flex-row landscape:gap-1.5',
                     isActive ? 'text-white' : 'text-muted-foreground',
                     isPrimary &&
                       !isActive &&
@@ -57,8 +57,8 @@ export function BottomNav({ className }: BottomNavProps) {
                   )}
                   to={to}
                 >
-                  <Icon className="mb-1 size-7" />
-                  <span className="leading-none">{label}</span>
+                  <Icon className="mb-0.5 size-5 landscape:mb-0 landscape:size-4" />
+                  <span className="leading-none landscape:hidden">{label}</span>
                 </NavLink>
               </li>
             )
