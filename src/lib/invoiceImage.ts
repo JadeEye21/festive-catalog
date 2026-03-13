@@ -1,7 +1,3 @@
-import { Capacitor } from '@capacitor/core'
-import { Directory, Filesystem } from '@capacitor/filesystem'
-import { Share } from '@capacitor/share'
-
 import type { Invoice, InvoiceLine } from '@/types/models'
 
 interface BillLine extends InvoiceLine {
@@ -36,7 +32,6 @@ function drawInvoiceToCanvas(
   const canvas = document.createElement('canvas')
   canvas.width = W
 
-  // Pre-calculate height
   const rowH = 22
   const headerH = 30
   const estimatedH =
@@ -51,15 +46,13 @@ function drawInvoiceToCanvas(
   const x1 = W - PAD
   let y = PAD
 
-  // Outer border
   ctx.strokeStyle = '#111'
   ctx.lineWidth = 3
 
-  // --- Top bar ---
   ctx.font = `800 12px ${FONT}`
   ctx.fillStyle = '#111'
   ctx.textAlign = 'left'
-  y += 3 // border offset
+  y += 3
   const barY = y
   y += 8
   ctx.fillText('BILL / CASH MEMO', x0 + 12, y + 10)
@@ -74,7 +67,6 @@ function drawInvoiceToCanvas(
   ctx.lineTo(x1, y)
   ctx.stroke()
 
-  // --- Shop name ---
   y += 10
   ctx.textAlign = 'center'
   const cx = W / 2
@@ -100,7 +92,6 @@ function drawInvoiceToCanvas(
   ctx.lineTo(x1, y)
   ctx.stroke()
 
-  // --- Bill info ---
   y += 8
   ctx.textAlign = 'left'
   ctx.font = `700 12px ${FONT}`
@@ -132,7 +123,6 @@ function drawInvoiceToCanvas(
   ctx.lineTo(x1, y)
   ctx.stroke()
 
-  // --- Table ---
   const cols = {
     sno: x0 + 12,
     item: x0 + 50,
@@ -141,7 +131,6 @@ function drawInvoiceToCanvas(
     amount: x1 - 12,
   }
 
-  // Header
   y += 2
   ctx.font = `800 11px ${FONT}`
   ctx.fillStyle = '#111'
@@ -161,7 +150,6 @@ function drawInvoiceToCanvas(
   ctx.lineTo(x1 - 11, y)
   ctx.stroke()
 
-  // Rows
   ctx.font = `400 11px ${FONT}`
   const deliveryCharge = invoice.deliveryCharge ?? 0
 
@@ -208,7 +196,6 @@ function drawInvoiceToCanvas(
     ctx.stroke()
   }
 
-  // Delivery charge row
   if (deliveryCharge > 0) {
     y += 2
     ctx.font = `700 11px ${FONT}`
@@ -224,7 +211,6 @@ function drawInvoiceToCanvas(
     ctx.stroke()
   }
 
-  // Total row
   y += 2
   ctx.font = `900 13px ${FONT}`
   ctx.fillStyle = '#111'
@@ -233,7 +219,6 @@ function drawInvoiceToCanvas(
   ctx.fillText(formatCurrency(invoice.totalAmount), cols.amount, y + 14)
   y += rowH
 
-  // Total amount line
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(x0, y)
@@ -249,7 +234,6 @@ function drawInvoiceToCanvas(
   )
   y += 22
 
-  // Footer
   ctx.lineWidth = 1.5
   ctx.beginPath()
   ctx.moveTo(x0, y)
@@ -274,12 +258,10 @@ function drawInvoiceToCanvas(
   ctx.fillText('Authorised Signatory', x1 - 12, y + 8)
   y += 20
 
-  // Outer border
   ctx.strokeStyle = '#111'
   ctx.lineWidth = 3
   ctx.strokeRect(x0, barY, INNER, y - barY)
 
-  // Trim canvas to actual height
   const finalH = y + PAD
   const trimmed = document.createElement('canvas')
   trimmed.width = W
@@ -304,78 +286,24 @@ export async function generateInvoiceImage(
   })
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onloadend = () => {
-      const result = reader.result as string
-      const commaIndex = result.indexOf(',')
-      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result)
-    }
-    reader.onerror = reject
-    reader.readAsDataURL(blob)
-  })
-}
-
-async function tryWebShare(blob: Blob, fileName: string): Promise<boolean> {
-  try {
-    const file = new File([blob], fileName, { type: 'image/jpeg' })
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: fileName })
-      return true
-    }
-  } catch {
-    /* web share unavailable or cancelled */
-  }
-  return false
-}
-
-async function tryNativeShare(
-  blob: Blob,
-  fileName: string,
-  invoiceNumber: string,
-): Promise<boolean> {
-  try {
-    const base64Data = await blobToBase64(blob)
-
-    await Filesystem.writeFile({
-      path: fileName,
-      data: base64Data,
-      directory: Directory.Cache,
-    })
-
-    const uriResult = await Filesystem.getUri({
-      path: fileName,
-      directory: Directory.Cache,
-    })
-
-    await Share.share({
-      title: invoiceNumber,
-      url: uriResult.uri,
-      dialogTitle: 'Share Invoice',
-    })
-    return true
-  } catch (error: unknown) {
-    const msg =
-      error instanceof Error ? error.message : String(error ?? 'unknown')
-    if (msg.includes('cancel') || msg.includes('dismiss')) return true
-    console.warn('Native share failed:', msg)
-    return false
-  }
-}
-
 export async function shareInvoiceImage(
   blob: Blob,
   invoiceNumber: string,
 ): Promise<'shared' | 'downloaded'> {
   const fileName = `${invoiceNumber}.jpg`
 
-  if (await tryWebShare(blob, fileName)) return 'shared'
-
-  if (Capacitor.isNativePlatform()) {
-    if (await tryNativeShare(blob, fileName, invoiceNumber)) return 'shared'
+  // Web Share API only — no Capacitor native bridge
+  try {
+    const file = new File([blob], fileName, { type: 'image/jpeg' })
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: fileName })
+      return 'shared'
+    }
+  } catch {
+    // cancelled or unsupported — fall through to download
   }
 
+  // Download fallback
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
