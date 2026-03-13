@@ -1020,6 +1020,33 @@ test.describe('Flow J — Settings & Demo Tools', () => {
     })
   })
 
+  test('H6: Prices screen — collapsed denominations + compact layout', async () => {
+    await nav('/prices')
+    await page.waitForTimeout(500)
+
+    const priceCard = page.locator('li').first()
+    if ((await priceCard.count()) > 0) {
+      await expect(priceCard.locator('h3.truncate')).toBeVisible()
+      await page.screenshot({
+        path: 'tests/screenshots/H6-prices-collapsed.png',
+        fullPage: true,
+      })
+
+      const expandBtn = priceCard.locator('button').last()
+      if (
+        (await expandBtn.count()) > 0 &&
+        (await expandBtn.locator('svg').count()) > 0
+      ) {
+        await expandBtn.click()
+        await page.waitForTimeout(300)
+        await page.screenshot({
+          path: 'tests/screenshots/H6-prices-expanded.png',
+          fullPage: true,
+        })
+      }
+    }
+  })
+
   test('H5: Generate bill triggers share flow', async () => {
     await nav('/sale')
 
