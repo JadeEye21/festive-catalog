@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Loader2, Share2 } from 'lucide-react'
+import { ArrowLeft, Loader2, Share2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
-import { generateInvoiceImage, shareInvoiceImage } from '@/lib/invoiceImage'
+import { generateInvoiceImageDataUrl } from '@/lib/invoiceImage'
 import type { Item } from '@/types/models'
 
 function formatCurrency(value: number) {
@@ -35,7 +35,8 @@ export function InvoiceDetailScreen() {
   const { id } = useParams<{ id: string }>()
   const { getInvoiceById } = useInvoices()
   const { showToast } = useToast()
-  const [isSharing, setIsSharing] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [billImageUrl, setBillImageUrl] = useState<string | null>(null)
 
   const data = useLiveQuery(async () => {
     if (!id) return null
@@ -78,20 +79,15 @@ export function InvoiceDetailScreen() {
     itemName: itemMap.get(line.itemId)?.name ?? 'Unknown',
   }))
 
-  const handleShare = async () => {
-    setIsSharing(true)
+  const handleGenerateBill = async () => {
+    setIsGenerating(true)
     try {
-      const blob = await generateInvoiceImage(invoice, templateLines)
-      const result = await shareInvoiceImage(blob, invoice.invoiceNumber)
-      showToast(
-        result === 'shared' ? 'Invoice shared.' : 'Invoice image downloaded.',
-        'success',
-      )
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      showToast('Could not share invoice.', 'error')
+      const dataUrl = await generateInvoiceImageDataUrl(invoice, templateLines)
+      setBillImageUrl(dataUrl)
+    } catch {
+      showToast('Could not generate bill image.', 'error')
     } finally {
-      setIsSharing(false)
+      setIsGenerating(false)
     }
   }
 
@@ -104,18 +100,18 @@ export function InvoiceDetailScreen() {
         subtitle={formatDate(invoice.date)}
         action={
           <Button
-            disabled={isSharing}
-            onClick={() => void handleShare()}
+            disabled={isGenerating}
+            onClick={() => void handleGenerateBill()}
             size="sm"
             type="button"
             className="bg-emerald-600 text-white hover:bg-emerald-700"
           >
-            {isSharing ? (
+            {isGenerating ? (
               <Loader2 className="mr-1.5 size-4 animate-spin" />
             ) : (
               <Share2 className="mr-1.5 size-4" />
             )}
-            {isSharing ? 'Generating...' : 'Share'}
+            {isGenerating ? 'Generating...' : 'Share'}
           </Button>
         }
       />
@@ -215,6 +211,37 @@ export function InvoiceDetailScreen() {
           </div>
         </div>
       </section>
+
+      {billImageUrl ? (
+        <div
+          aria-modal="true"
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/80 p-4"
+          role="dialog"
+        >
+          <div className="w-full max-w-md rounded-xl bg-card p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-foreground">
+                Bill Preview
+              </h3>
+              <button
+                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+                onClick={() => setBillImageUrl(null)}
+                type="button"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Long-press the image below to save or share via WhatsApp.
+            </p>
+            <img
+              alt={`Bill ${invoice.invoiceNumber}`}
+              className="w-full rounded-lg border"
+              src={billImageUrl}
+            />
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

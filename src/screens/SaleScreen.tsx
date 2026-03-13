@@ -14,7 +14,7 @@ import { db } from '@/db/database'
 import { useInvoices } from '@/hooks/useInvoices'
 import { useItems } from '@/hooks/useItems'
 import { useSellingPrices } from '@/hooks/useSellingPrices'
-import { generateInvoiceImage, shareInvoiceImage } from '@/lib/invoiceImage'
+import { generateInvoiceImageDataUrl } from '@/lib/invoiceImage'
 import type { Invoice, InvoiceLine, PaymentMethod } from '@/types/models'
 
 type WeightUnit = 'none' | 'kg' | 'gms'
@@ -459,32 +459,31 @@ export function SaleScreen() {
     }
   }
 
+  const [billPreviewUrl, setBillPreviewUrl] = useState<string | null>(null)
+
   const handleShareBill = useCallback(async () => {
     if (!createdInvoiceForBill) return
 
     setIsSavingInvoice(true)
     try {
-      const blob = await generateInvoiceImage(
+      const dataUrl = await generateInvoiceImageDataUrl(
         createdInvoiceForBill.invoice,
         createdInvoiceForBill.lines,
       )
-      const result = await shareInvoiceImage(
-        blob,
-        createdInvoiceForBill.invoice.invoiceNumber,
-      )
-      showToast(
-        result === 'shared' ? 'Invoice shared.' : 'Invoice image downloaded.',
-        'success',
-      )
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      showToast('Could not share invoice.', 'error')
+      setBillPreviewUrl(dataUrl)
+      showToast('Bill generated. Long-press to share.', 'success')
+    } catch {
+      showToast('Could not generate bill image.', 'error')
     } finally {
       setIsSavingInvoice(false)
-      setCreatedInvoiceForBill(null)
-      resetForm()
     }
   }, [createdInvoiceForBill, showToast])
+
+  const closeBillPreview = () => {
+    setBillPreviewUrl(null)
+    setCreatedInvoiceForBill(null)
+    resetForm()
+  }
 
   useEffect(() => {
     if (createdInvoiceForBill) {
@@ -846,6 +845,38 @@ export function SaleScreen() {
         open={isConfirmOpen}
         title="Confirm Invoice"
       />
+
+      {billPreviewUrl ? (
+        <div
+          aria-modal="true"
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/80 p-4"
+          role="dialog"
+        >
+          <div className="w-full max-w-md rounded-xl bg-card p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-foreground">
+                Bill Preview
+              </h3>
+              <Button
+                onClick={closeBillPreview}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Close
+              </Button>
+            </div>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Long-press the image below to save or share via WhatsApp.
+            </p>
+            <img
+              alt="Generated bill"
+              className="w-full rounded-lg border"
+              src={billPreviewUrl}
+            />
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

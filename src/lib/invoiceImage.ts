@@ -1,7 +1,3 @@
-import { Capacitor } from '@capacitor/core'
-import { Directory, Filesystem } from '@capacitor/filesystem'
-import { Share } from '@capacitor/share'
-
 import type { Invoice, InvoiceLine } from '@/types/models'
 
 interface BillLine extends InvoiceLine {
@@ -275,87 +271,11 @@ function drawInvoiceToCanvas(
   return trimmed
 }
 
-export async function generateInvoiceImage(
+/** Returns a data URL of the generated invoice image */
+export async function generateInvoiceImageDataUrl(
   invoice: Invoice,
   lines: BillLine[],
-): Promise<Blob> {
+): Promise<string> {
   const canvas = drawInvoiceToCanvas(invoice, lines)
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) =>
-        blob ? resolve(blob) : reject(new Error('Canvas toBlob failed')),
-      'image/jpeg',
-      0.9,
-    )
-  })
-}
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onloadend = () => {
-      const result = reader.result as string
-      const commaIndex = result.indexOf(',')
-      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result)
-    }
-    reader.onerror = reject
-    reader.readAsDataURL(blob)
-  })
-}
-
-export async function shareInvoiceImage(
-  blob: Blob,
-  invoiceNumber: string,
-): Promise<'shared' | 'downloaded'> {
-  const fileName = `${invoiceNumber}.jpg`
-
-  if (Capacitor.isNativePlatform()) {
-    try {
-      const base64Data = await blobToBase64(blob)
-
-      await Filesystem.writeFile({
-        path: fileName,
-        data: base64Data,
-        directory: Directory.Cache,
-      })
-
-      const { uri } = await Filesystem.getUri({
-        path: fileName,
-        directory: Directory.Cache,
-      })
-
-      await Share.share({
-        title: invoiceNumber,
-        url: uri,
-        dialogTitle: 'Share Invoice',
-      })
-      return 'shared'
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error ?? '')
-      if (msg.includes('cancel') || msg.includes('dismiss')) return 'shared'
-      console.warn('Native share failed:', msg)
-    }
-  }
-
-  // Web fallback
-  try {
-    const file = new File([blob], fileName, { type: 'image/jpeg' })
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: fileName })
-      return 'shared'
-    }
-  } catch {
-    /* cancelled or unsupported */
-  }
-
-  // Download fallback
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-  return 'downloaded'
+  return canvas.toDataURL('image/jpeg', 0.9)
 }
